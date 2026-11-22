@@ -1,0 +1,2 @@
+NAME                 IMAGE                      COMMAND            SERVICE     CREATED         STATUS         PORTS
+docker-slurmctld-1   llm-serving-slurm:latest   "/entrypoint.sh"   slurmctld   2 minutes ago   Up 2 minutes   

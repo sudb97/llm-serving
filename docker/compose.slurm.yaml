@@ -28,7 +28,8 @@ services:
     depends_on:
       - slurmctld
     privileged: true
-    cgroup: host
+    tmpfs:
+      - /sys/fs/cgroup
     networks:
       slurm:
         ipv4_address: 172.28.0.11
@@ -47,7 +48,8 @@ services:
     depends_on:
       - slurmctld
     privileged: true
-    cgroup: host
+    tmpfs:
+      - /sys/fs/cgroup
     networks:
       slurm:
         ipv4_address: 172.28.0.12

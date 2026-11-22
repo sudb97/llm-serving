@@ -1,21 +1,33 @@
 # M0.5 blocker
 
-Date: 2026-11-22. The stack was stopped after this attempt. `kind get clusters` was empty before the run and is empty again.
+Date: 2026-11-22. The stack is stopped. `kind get clusters` is empty. Cgroup v2 was not enabled. WSL was not unregistered. Docker Desktop’s disk was not moved.
 
-`sinfo` showed both workers idle:
+`slurm.conf` for this run:
+
+```
+ProctrackType=proctrack/linux
+TaskPlugin=task/none
+```
+
+`task/none` was not rejected. `slurmd` exited before it loaded the task plugin. There is no `proctrack_linux.so` in the Ubuntu 24.04 Slurm 23.11.4 package (the linux tracker file is `proctrack_linuxproc.so`). That name was not the error this run hit.
+
+`sinfo` did not show idle workers:
 
 ```
 PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
-debug*       up   infinite      2   idle worker[1-2]
+debug*       up   infinite      2   unk* worker[1-2]
 ```
 
-`sbatch /jobs/job-hello.sh` printed `Submitted batch job 1`. The job did not finish. `squeue` stayed at:
+`sbatch` was not run. No completed job log.
+
+Exact worker error:
 
 ```
-JOBID PARTITION NAME USER ST TIME NODES NODELIST(REASON)
-1     debug     hello root PD 0:00 1 (launch failed requeued held)
+slurmd-worker1: error: can't stat /sys/fs/cgroup/systemd/: No such file or directory
+slurmd-worker1: error: Unable to initialize cgroup plugin
+slurmd-worker1: error: slurmd initialization failed
 ```
 
-No `slurm-*.out` file was written. The controller log says `Holding JobId=1 due to prolog failure`. The worker log says `slurmstepd failed to send return code` and `Controller cpu is not enabled`. On this WSL cgroup layout, enabling those controllers returns `Device or resource busy`, so the step never starts.
+`slurmd-worker2` printed the same three lines. Slurm 23.11 still initializes the cgroup plugin during `slurmd` startup. With the cgroup filesystem hidden so cgroup v2 would not be turned on, startup stops on that stat. No hello job can be submitted until `slurmd` stays up.
 
-This is a local two-container dry run, not a multi-node cluster. Images used: `ubuntu:24.04` plus the Slurm packages. No GPU image.
+Earlier, with cgroup v2 left to initialize, job 1 was submitted and held (`launch failed requeued held`, `Holding JobId=1 due to prolog failure`). Those lines are the old `sbatch.txt` and `squeue.txt` in this folder. They are not a completed log.

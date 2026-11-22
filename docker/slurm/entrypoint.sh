@@ -34,9 +34,6 @@ case "${ROLE:-}" in
     exec slurmctld -D -vvv
     ;;
   worker)
-    # slurmd looks for a systemd scope under system.slice, and on this
-    # host cgroup namespace that path is already inside system.slice.
-    mkdir -p /sys/fs/cgroup/system.slice/system.slice
     exec slurmd -D -N "${NODE_NAME:?NODE_NAME is required}"
     ;;
   *)
