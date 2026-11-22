@@ -1,2 +1,1 @@
              JOBID PARTITION     NAME     USER ST       TIME  NODES NODELIST(REASON)
-                 1     debug    hello     root PD       0:00      1 (launch failed requeued held)

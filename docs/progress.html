@@ -41,7 +41,8 @@
   .phase .id { font-size: 13px; font-weight: 650; }
   .phase .name { color: var(--muted); font-size: 12px; margin-top: 4px; }
   .phase .hrs { color: var(--muted); font-size: 11px; margin-top: 10px; }
-  .phase.now { outline: 1px solid var(--now); background: var(--now-dim); }
+  .phase.done { outline: 1px solid var(--done); background: var(--done-dim); }
+  .phase.done .dot { background: var(--done); }
   .phase.wait { opacity: 0.72; }
   .dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; margin-right: 6px; background: var(--wait); }
   .now .dot { background: var(--now); }
@@ -81,13 +82,13 @@
   <section class="stats">
     <div class="stat zero"><b>$0</b><span>spent</span></div>
     <div class="stat"><b>$100</b><span>ceiling</span></div>
-    <div class="stat"><b>2 / 5</b><span>M0 steps finished</span></div>
-    <div class="stat"><b>M0.5</b><span>current · blocked</span></div>
+    <div class="stat"><b>3 / 5</b><span>M0 steps finished</span></div>
+    <div class="stat zero"><b>M0.5</b><span>done</span></div>
   </section>
 
   <h2>Phases</h2>
   <section class="phases">
-    <article class="phase now"><div class="id"><i class="dot"></i>M0</div><div class="name">Laptop</div><div class="hrs">6–8 h · $0</div></article>
+    <article class="phase done"><div class="id"><i class="dot"></i>M0</div><div class="name">Laptop</div><div class="hrs">6–8 h · $0</div></article>
     <article class="phase wait"><div class="id"><i class="dot"></i>M1</div><div class="name">Harness</div><div class="hrs">12–15 h · $0</div></article>
     <article class="phase wait"><div class="id"><i class="dot"></i>M2</div><div class="name">2× GPU</div><div class="hrs">8 h + extra</div></article>
     <article class="phase wait"><div class="id"><i class="dot"></i>M3</div><div class="name">Two VMs</div><div class="hrs">8 h</div></article>
@@ -101,12 +102,12 @@
     <div class="step"><div class="k">M0.2</div><div class="t">Repo committed. Disk check fails: C: has 8.0 GB free.</div><div class="pill partial">Partial</div></div>
     <div class="step"><div class="k">M0.3</div><div class="t">Stand-in stream saved. Slim Python images only.</div><div class="pill done">Done</div></div>
     <div class="step"><div class="k">M0.4</div><div class="t">kind request OK in 20 s. Cluster deleted.</div><div class="pill done">Done</div></div>
-    <div class="step current"><div class="k">M0.5</div><div class="t">slurmd exits: can't stat /sys/fs/cgroup/systemd. No job log.</div><div class="pill blocked">Blocked</div></div>
+    <div class="step"><div class="k">M0.5</div><div class="t">Workers idle. Job log saved. Stack stopped.</div><div class="pill done">Done</div></div>
   </section>
 
   <h2>Planned hours</h2>
   <section class="bars">
-    <div class="bar-row"><span>M0</span><div class="track"><div class="fill now" style="width:53%"></div></div><span>6–8</span></div>
+    <div class="bar-row"><span>M0</span><div class="track"><div class="fill" style="width:53%;background:#8eae86"></div></div><span>6–8</span></div>
     <div class="bar-row"><span>M1</span><div class="track"><div class="fill" style="width:90%"></div></div><span>12–15</span></div>
     <div class="bar-row"><span>M2</span><div class="track"><div class="fill" style="width:67%"></div></div><span>8+2–3</span></div>
     <div class="bar-row"><span>M3</span><div class="track"><div class="fill" style="width:53%"></div></div><span>8</span></div>

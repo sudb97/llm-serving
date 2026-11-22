@@ -25,11 +25,11 @@ services:
       - slurm-shared:/mnt/shared
       - ../slurm:/jobs:ro
       - ../results/slurm/m0-logs:/logs
+      - /sys/fs/cgroup:/sys/fs/cgroup
     depends_on:
       - slurmctld
     privileged: true
-    tmpfs:
-      - /sys/fs/cgroup
+    cgroup: host
     networks:
       slurm:
         ipv4_address: 172.28.0.11
@@ -45,11 +45,11 @@ services:
       - slurm-shared:/mnt/shared
       - ../slurm:/jobs:ro
       - ../results/slurm/m0-logs:/logs
+      - /sys/fs/cgroup:/sys/fs/cgroup
     depends_on:
       - slurmctld
     privileged: true
-    tmpfs:
-      - /sys/fs/cgroup
+    cgroup: host
     networks:
       slurm:
         ipv4_address: 172.28.0.12

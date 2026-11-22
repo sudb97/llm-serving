@@ -1,2 +1,2 @@
 PARTITION AVAIL  TIMELIMIT  NODES  STATE NODELIST
-debug*       up   infinite      2   unk* worker[1-2]
+debug*       up   infinite      2   idle worker[1-2]
