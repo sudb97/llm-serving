@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: standin
+  labels:
+    app: standin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: standin
+  template:
+    metadata:
+      labels:
+        app: standin
+    spec:
+      containers:
+        - name: standin
+          image: llm-serving-standin:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10

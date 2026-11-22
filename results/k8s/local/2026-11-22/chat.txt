@@ -1,0 +1,20 @@
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": "Hello"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": ","}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": " this"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": " is"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": " the"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": " CPU"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": " stand-in"}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {"content": "."}, "finish_reason": null}]}
+
+data: {"id": "chatcmpl-standin", "object": "chat.completion.chunk", "created": 1795349269, "model": "standin-cpu", "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]}
+
+data: [DONE]
+

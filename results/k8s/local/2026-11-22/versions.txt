@@ -1,0 +1,5 @@
+kind_release=v0.33.0
+kubectl_stable=v1.37.2
+kind v0.33.0 go1.26.7 linux/amd64
+Client Version: v1.37.2
+Kustomize Version: v5.8.1

@@ -1,0 +1,14 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: llm-dryrun
+nodes:
+  - role: control-plane
+kubeadmConfigPatches:
+  - |
+    kind: InitConfiguration
+    apiVersion: kubeadm.k8s.io/v1beta4
+    timeouts:
+      controlPlaneComponentHealthCheck: 240s
+      kubeletHealthCheck: 240s
+      kubernetesAPICall: 240s
+      etcdAPICall: 120s
