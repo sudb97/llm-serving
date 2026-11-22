@@ -1,0 +1,62 @@
+services:
+  slurmctld:
+    build:
+      context: ./slurm
+    image: llm-serving-slurm:latest
+    hostname: slurmctld
+    environment:
+      ROLE: controller
+    volumes:
+      - slurm-shared:/mnt/shared
+      - ../slurm:/jobs:ro
+      - ../results/slurm/m0-logs:/logs
+    networks:
+      slurm:
+        ipv4_address: 172.28.0.10
+
+  worker1:
+    image: llm-serving-slurm:latest
+    pull_policy: never
+    hostname: worker1
+    environment:
+      ROLE: worker
+      NODE_NAME: worker1
+    volumes:
+      - slurm-shared:/mnt/shared
+      - ../slurm:/jobs:ro
+      - ../results/slurm/m0-logs:/logs
+    depends_on:
+      - slurmctld
+    privileged: true
+    cgroup: host
+    networks:
+      slurm:
+        ipv4_address: 172.28.0.11
+
+  worker2:
+    image: llm-serving-slurm:latest
+    pull_policy: never
+    hostname: worker2
+    environment:
+      ROLE: worker
+      NODE_NAME: worker2
+    volumes:
+      - slurm-shared:/mnt/shared
+      - ../slurm:/jobs:ro
+      - ../results/slurm/m0-logs:/logs
+    depends_on:
+      - slurmctld
+    privileged: true
+    cgroup: host
+    networks:
+      slurm:
+        ipv4_address: 172.28.0.12
+
+volumes:
+  slurm-shared:
+
+networks:
+  slurm:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

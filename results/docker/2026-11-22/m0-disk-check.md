@@ -98,3 +98,15 @@ D    850140655616 150045655040
 ```
 
 About 8.52 GB free on `C:` and 139.74 GB free on `D:`.
+
+## After the M0 dry runs
+
+PowerShell free space at the end: `C:` 8.04 GB, `D:` 134.2 GB. `C:` fell by about half a gigabyte, not by several gigabytes. The new Ubuntu VHDX and the image store are on `D:`.
+
+`docker images` inside Ubuntu, after kind was deleted and the Slurm stack was stopped:
+
+- `llm-serving-standin:latest` and `llm-serving-harness:latest` (built from `python:3.12-slim`)
+- `llm-serving-slurm:latest` (built from `ubuntu:24.04`)
+- `kindest/node` (the kind node image)
+
+No vLLM, TensorRT-LLM, CUDA, or Triton image. Docker Desktop’s `ext4.vhdx` was not moved.

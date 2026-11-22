@@ -1,0 +1,407 @@
+worker2-1  | slurmd-worker2: error: Controller cpuset is not enabled!
+worker1-1  | slurmd-worker1: error: Controller cpuset is not enabled!
+worker1-1    | slurmd-worker1: error: Controller memory is not enabled!
+worker1-1    | slurmd-worker1: error: Controller cpu is not enabled!
+worker1-1    | slurmd-worker1: error: Controller cpuset is not enabled!
+worker1-1    | slurmd-worker1: error: Controller memory is not enabled!
+worker1-1    | slurmd-worker1: error: Controller cpu is not enabled!
+worker1-1    | slurmd-worker1: CPU frequency setting not configured for this node
+worker1-1    | slurmd-worker1: slurmd version 23.11.4 started
+worker1-1    | slurmd-worker1: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+worker1-1    | slurmd-worker1: error: Couldn't load specified plugin name for mpi/pmix_v5: Plugin init() callback failed
+worker1-1    | slurmd-worker1: error: MPI: Cannot create context for mpi/pmix_v5
+worker1-1    | slurmd-worker1: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+worker1-1    | slurmd-worker1: error: Couldn't load specified plugin name for mpi/pmix: Plugin init() callback failed
+worker1-1    | slurmd-worker1: error: MPI: Cannot create context for mpi/pmix
+worker1-1    | slurmd-worker1: slurmd started on Sun, 22 Nov 2026 13:03:19 +0000
+worker1-1    | slurmd-worker1: CPUs=4 Boards=1 Sockets=1 Cores=2 Threads=2 Memory=9946 TmpDisk=1031018 Uptime=4914 CPUSpecList=(null) FeaturesAvail=(null) FeaturesActive=(null)
+worker1-1    | slurmd-worker1: Launching batch job 1 for UID 0
+worker1-1    | slurmd-worker1: error: _forkexec_slurmstepd: slurmstepd failed to send return code got 0: Resource temporarily unavailable
+worker2-1    | slurmd-worker2: error: Controller memory is not enabled!
+worker2-1    | slurmd-worker2: error: Controller cpu is not enabled!
+worker2-1    | slurmd-worker2: error: Controller cpuset is not enabled!
+worker2-1    | slurmd-worker2: error: Controller memory is not enabled!
+worker2-1    | slurmd-worker2: error: Controller cpu is not enabled!
+worker2-1    | slurmd-worker2: CPU frequency setting not configured for this node
+worker2-1    | slurmd-worker2: slurmd version 23.11.4 started
+worker2-1    | slurmd-worker2: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+worker2-1    | slurmd-worker2: error: Couldn't load specified plugin name for mpi/pmix_v5: Plugin init() callback failed
+worker2-1    | slurmd-worker2: error: MPI: Cannot create context for mpi/pmix_v5
+worker2-1    | slurmd-worker2: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+worker2-1    | slurmd-worker2: error: Couldn't load specified plugin name for mpi/pmix: Plugin init() callback failed
+worker2-1    | slurmd-worker2: error: MPI: Cannot create context for mpi/pmix
+worker2-1    | slurmd-worker2: slurmd started on Sun, 22 Nov 2026 13:03:16 +0000
+worker2-1    | slurmd-worker2: CPUs=4 Boards=1 Sockets=1 Cores=2 Threads=2 Memory=9946 TmpDisk=1031018 Uptime=4911 CPUSpecList=(null) FeaturesAvail=(null) FeaturesActive=(null)
+slurmctld-1  | slurmctld: debug:  slurmctld log levels: stderr=debug2 logfile=quiet syslog=quiet
+slurmctld-1  | slurmctld: debug:  Log file re-opened
+slurmctld-1  | slurmctld: debug:  auth/munge: init: loaded
+slurmctld-1  | slurmctld: debug:  hash/k12: init: init: KangarooTwelve hash plugin loaded
+slurmctld-1  | slurmctld: debug2: slurmctld listening on 0.0.0.0:6817
+slurmctld-1  | slurmctld: debug:  creating clustername file: /var/spool/slurmctld/clustername
+slurmctld-1  | slurmctld: error: Configured MailProg is invalid
+slurmctld-1  | slurmctld: debug:  slurmscriptd: Got ack from slurmctld
+slurmctld-1  | slurmctld: debug:  Initialization successful
+slurmctld-1  | slurmctld: debug:  _slurmscriptd_mainloop: started
+slurmctld-1  | slurmctld: debug:  _slurmctld_listener_thread: started listening to slurmscriptd
+slurmctld-1  | slurmctld: debug:  slurmctld: slurmscriptd fork()'d and initialized.
+slurmctld-1  | slurmctld: slurmctld version 23.11.4 started on cluster llm-dryrun
+slurmctld-1  | slurmctld: cred/munge: init: Munge credential signature plugin loaded
+slurmctld-1  | slurmctld: select/cons_tres: init: select/cons_tres loaded
+slurmctld-1  | slurmctld: select/linear: init: Linear node selection plugin loaded with argument 4
+slurmctld-1  | slurmctld: select/cray_aries: init: Cray/Aries node selection plugin loaded
+slurmctld-1  | slurmctld: debug2: No acct_gather.conf file (/etc/slurm/acct_gather.conf)
+slurmctld-1  | slurmctld: debug:  MPI: Loading all types
+slurmctld-1  | slurmctld: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+slurmctld-1  | slurmctld: error: Couldn't load specified plugin name for mpi/pmix_v5: Plugin init() callback failed
+slurmctld-1  | slurmctld: error: MPI: Cannot create context for mpi/pmix_v5
+slurmctld-1  | slurmctld: error:  mpi/pmix_v5: init: (null) [0]: mpi_pmix.c:193: pmi/pmix: can not load PMIx library
+slurmctld-1  | slurmctld: error: Couldn't load specified plugin name for mpi/pmix: Plugin init() callback failed
+slurmctld-1  | slurmctld: error: MPI: Cannot create context for mpi/pmix
+slurmctld-1  | slurmctld: debug2: No mpi.conf file (/etc/slurm/mpi.conf)
+slurmctld-1  | slurmctld: debug:  _plugrack_foreach: serializer plugin type:serializer/json path:/usr/lib/x86_64-linux-gnu/slurm-wlm/serializer_json.so
+slurmctld-1  | slurmctld: debug:  _plugrack_foreach: serializer plugin type:serializer/yaml path:/usr/lib/x86_64-linux-gnu/slurm-wlm/serializer_yaml.so
+slurmctld-1  | slurmctld: debug:  _plugrack_foreach: serializer plugin type:serializer/url-encoded path:/usr/lib/x86_64-linux-gnu/slurm-wlm/serializer_url_encoded.so
+slurmctld-1  | slurmctld: debug:  Association database appears down, reading from state file.
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/last_tres`, No such file or directory
+slurmctld-1  | slurmctld: debug2: No last_tres file (/var/spool/slurmctld/last_tres) to recover
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/assoc_mgr_state`, No such file or directory
+slurmctld-1  | slurmctld: debug2: No association state file (/var/spool/slurmctld/assoc_mgr_state) to recover
+slurmctld-1  | slurmctld: debug:  priority/multifactor: init: Priority MULTIFACTOR plugin loaded
+slurmctld-1  | slurmctld: debug:  Reading slurm.conf file: /etc/slurm/slurm.conf
+slurmctld-1  | slurmctld: debug:  Reading cgroup.conf file /etc/slurm/cgroup.conf
+slurmctld-1  | slurmctld: No memory enforcing mechanism configured.
+slurmctld-1  | slurmctld: topology/default: init: topology Default plugin loaded
+slurmctld-1  | slurmctld: debug:  No DownNodes
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/last_config_lite`, No such file or directory
+slurmctld-1  | slurmctld: debug2: No last_config_lite file (/var/spool/slurmctld/last_config_lite) to recover
+slurmctld-1  | slurmctld: debug:  slurmctld log levels: stderr=debug2 logfile=quiet syslog=quiet
+slurmctld-1  | slurmctld: debug:  Log file re-opened
+slurmctld-1  | slurmctld: sched: Backfill scheduler plugin loaded
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/node_state`, No such file or directory
+slurmctld-1  | slurmctld: error: Could not open node state file /var/spool/slurmctld/node_state: No such file or directory
+slurmctld-1  | slurmctld: error: NOTE: Trying backup state save file. Information may be lost!
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/node_state.old`, No such file or directory
+slurmctld-1  | slurmctld: No node state file (/var/spool/slurmctld/node_state.old) to recover
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/job_state`, No such file or directory
+slurmctld-1  | slurmctld: error: Could not open job state file /var/spool/slurmctld/job_state: No such file or directory
+slurmctld-1  | slurmctld: error: NOTE: Trying backup state save file. Jobs may be lost!
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/job_state.old`, No such file or directory
+slurmctld-1  | slurmctld: No job state file (/var/spool/slurmctld/job_state.old) to recover
+slurmctld-1  | slurmctld: select/cons_tres: part_data_create_array: select/cons_tres: preparing for 1 partitions
+slurmctld-1  | slurmctld: debug:  power_save module disabled, SuspendTime < 0
+slurmctld-1  | slurmctld: debug:  Updating partition uid access list
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/resv_state`, No such file or directory
+slurmctld-1  | slurmctld: error: Could not open reservation state file /var/spool/slurmctld/resv_state: No such file or directory
+slurmctld-1  | slurmctld: error: NOTE: Trying backup state save file. Reservations may be lost
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/resv_state.old`, No such file or directory
+slurmctld-1  | slurmctld: No reservation state file (/var/spool/slurmctld/resv_state.old) to recover
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/trigger_state`, No such file or directory
+slurmctld-1  | slurmctld: error: Could not open trigger state file /var/spool/slurmctld/trigger_state: No such file or directory
+slurmctld-1  | slurmctld: error: NOTE: Trying backup state save file. Triggers may be lost!
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/trigger_state.old`, No such file or directory
+slurmctld-1  | slurmctld: No trigger state file (/var/spool/slurmctld/trigger_state.old) to recover
+slurmctld-1  | slurmctld: read_slurm_conf: backup_controller not specified
+slurmctld-1  | slurmctld: Reinitializing job accounting state
+slurmctld-1  | slurmctld: select/cons_tres: select_p_reconfigure: select/cons_tres: reconfigure
+slurmctld-1  | slurmctld: select/cons_tres: part_data_create_array: select/cons_tres: preparing for 1 partitions
+slurmctld-1  | slurmctld: debug:  Consolidated duplicate config records into worker[1-2]
+slurmctld-1  | slurmctld: Running as primary controller
+slurmctld-1  | slurmctld: debug:  No backup controllers, not launching heartbeat.
+slurmctld-1  | slurmctld: debug:  Spawning registration agent for worker[1-2] 2 hosts
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_NODE_REGISTRATION_STATUS
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 2
+slurmctld-1  | slurmctld: debug2: _slurm_connect: failed to connect to 172.28.0.12:6818: Connection refused
+slurmctld-1  | slurmctld: debug2: Error connecting slurm stream socket at 172.28.0.12:6818: Connection refused
+slurmctld-1  | slurmctld: debug2: Processing RPC: MESSAGE_NODE_REGISTRATION_STATUS from UID=0
+slurmctld-1  | slurmctld: debug:  validate_node_specs: node worker2 registered with 0 jobs
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_node_registration complete for worker2 usec=16
+slurmctld-1  | slurmctld: debug:  sched: Running job scheduler for default depth.
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: debug2: Processing RPC: MESSAGE_NODE_REGISTRATION_STATUS from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_node_registration complete for worker2 usec=6
+slurmctld-1  | slurmctld: debug2: _slurm_connect: connect to 172.28.0.11:6818 in 2s: Connection timed out
+slurmctld-1  | slurmctld: debug2: Error connecting slurm stream socket at 172.28.0.11:6818: Connection timed out
+slurmctld-1  | slurmctld: debug2: _slurm_connect: failed to connect to 172.28.0.11:6818: Connection refused
+slurmctld-1  | slurmctld: debug2: Error connecting slurm stream socket at 172.28.0.11:6818: Connection refused
+slurmctld-1  | slurmctld: debug2: Processing RPC: MESSAGE_NODE_REGISTRATION_STATUS from UID=0
+slurmctld-1  | slurmctld: debug:  validate_node_specs: node worker1 registered with 0 jobs
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_node_registration complete for worker1 usec=11
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: Processing RPC: MESSAGE_NODE_REGISTRATION_STATUS from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_node_registration complete for worker1 usec=5
+slurmctld-1  | slurmctld: debug:  sched: Running job scheduler for default depth.
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_NODE_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_SUBMIT_BATCH_JOB from UID=0
+slurmctld-1  | slurmctld: debug2: priority/multifactor: priority_p_set: initial priority for job 1 is 1
+slurmctld-1  | slurmctld: debug2: found 2 usable nodes from config containing worker[1-2]
+slurmctld-1  | slurmctld: debug2: NodeSet for JobId=1
+slurmctld-1  | slurmctld: debug2: NodeSet[0] Nodes:worker[1-2] NodeWeight:1 Flags:0 FeatureBits:0 SchedWeight:511
+slurmctld-1  | slurmctld: debug2: select/cons_tres: select_p_job_test: evaluating JobId=1
+slurmctld-1  | slurmctld: debug2: sched: JobId=1 allocated resources: NodeList=(null)
+slurmctld-1  | slurmctld: _slurm_rpc_submit_batch_job: JobId=1 InitPrio=1 usec=865
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/job_state`, No such file or directory
+slurmctld-1  | slurmctld: error: Could not open job state file /var/spool/slurmctld/job_state: No such file or directory
+slurmctld-1  | slurmctld: error: NOTE: Trying backup state save file. Jobs may be lost!
+slurmctld-1  | slurmctld: debug:  create_mmap_buf: Failed to open file `/var/spool/slurmctld/job_state.old`, No such file or directory
+slurmctld-1  | slurmctld: No job state file (/var/spool/slurmctld/job_state.old) found
+slurmctld-1  | slurmctld: debug2: node_did_resp worker2
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug:  sackd_mgr_dump_state: saved state of 0 nodes
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug:  sched: Running job scheduler for default depth.
+slurmctld-1  | slurmctld: error: _refresh_assoc_mgr_qos_list: no new list given back keeping cached one.
+slurmctld-1  | slurmctld: sched: JobId=1 has invalid account
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=10
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=12
+slurmctld-1  | slurmctld: debug:  Spawning ping agent for worker[1-2]
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_PING
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 2
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: node_did_resp worker2
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: beginning
+slurmctld-1  | slurmctld: debug:  set_job_failed_assoc_qos_ptr: Filling in assoc for JobId=1 Assoc=0
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: 1 jobs to backfill
+slurmctld-1  | slurmctld: debug2: sched/backfill: _attempt_backfill: entering _try_sched for JobId=1.
+slurmctld-1  | slurmctld: debug2: select/cons_tres: select_p_job_test: evaluating JobId=1
+slurmctld-1  | slurmctld: debug2: found 2 usable nodes from config containing worker[1-2]
+slurmctld-1  | slurmctld: debug2: NodeSet for JobId=1
+slurmctld-1  | slurmctld: debug2: NodeSet[0] Nodes:worker[1-2] NodeWeight:1 Flags:0 FeatureBits:0 SchedWeight:511
+slurmctld-1  | slurmctld: debug2: select/cons_tres: select_p_job_test: evaluating JobId=1
+slurmctld-1  | slurmctld: sched/backfill: _start_job: Started JobId=1 in debug on worker1
+slurmctld-1  | slurmctld: debug2: _group_cache_lookup_internal: no entry found for uid=0
+slurmctld-1  | slurmctld: debug2: slurm_cred_create: identity: uid=0 gid=0 pw_name=root pw_gecos=root pw_dir=/root pw_shell=/bin/bash ngids=1 groups=0
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_BATCH_JOB_LAUNCH
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 1
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_REQUEUE from UID=0
+slurmctld-1  | slurmctld: debug2: _group_cache_lookup_internal: found valid entry for user=root
+slurmctld-1  | slurmctld: debug2: slurm_cred_create: identity: uid=0 gid=0 pw_name=root pw_gecos=root pw_dir=/root pw_shell=/bin/bash ngids=1 groups=0
+slurmctld-1  | slurmctld: debug:  _job_requeue_op: Holding JobId=1 due to prolog failure
+slurmctld-1  | slurmctld: debug:  _job_requeue_op: JobId=1 state 0x8000 reason 16 priority 0
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_TERMINATE_JOB
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 1
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: Requeuing JobId=1
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: Testing job time limits and checkpoints
+slurmctld-1  | slurmctld: debug:  sched: Running job scheduler for default depth.
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=7
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=7
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug:  Spawning ping agent for worker[1-2]
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_PING
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 2
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: node_did_resp worker2
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=3
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=3
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=29
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: beginning
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: no jobs to backfill
+slurmctld-1  | slurmctld: debug2: Testing job time limits and checkpoints
+slurmctld-1  | slurmctld: debug2: Performing purge of old job records
+slurmctld-1  | slurmctld: debug:  sched: Running job scheduler for full queue.
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug:  Spawning ping agent for worker[1-2]
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_PING
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 2
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: node_did_resp worker2
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=7
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=7
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=8
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug:  Spawning ping agent for worker[1-2]
+slurmctld-1  | slurmctld: debug2: Spawning RPC agent for msg_type REQUEST_PING
+slurmctld-1  | slurmctld: debug2: Tree head got back 0 looking for 2
+slurmctld-1  | slurmctld: debug2: Tree head got back 1
+slurmctld-1  | slurmctld: debug2: Tree head got back 2
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: node_did_resp worker2
+slurmctld-1  | slurmctld: debug2: node_did_resp worker1
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=16
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=8
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Testing job time limits and checkpoints
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: beginning
+slurmctld-1  | slurmctld: debug:  sched/backfill: _attempt_backfill: no jobs to backfill
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=4
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=3
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_JOB_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=5
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_PARTITION_INFO from UID=0
+slurmctld-1  | slurmctld: debug2: _slurm_rpc_dump_partitions, size=212 usec=6
+slurmctld-1  | slurmctld: debug2: Processing RPC: REQUEST_NODE_INFO from UID=0

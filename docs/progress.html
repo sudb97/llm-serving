@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM serving · progress</title>
+<style>
+  :root {
+    --bg: #12141a;
+    --card: #1c1f27;
+    --line: #2c313b;
+    --text: #e7e4dc;
+    --muted: #8f8b82;
+    --done: #8eae86;
+    --done-dim: #243028;
+    --now: #e0b07a;
+    --now-dim: #3a2e22;
+    --block: #d08080;
+    --block-dim: #3a2424;
+    --wait: #5c6270;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.02em; }
+  .date { color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+  .stat { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+  .stat b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .stat.zero b { color: var(--done); }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin: 26px 0 12px; }
+  .phases { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .phase { background: var(--card); border-radius: 12px; padding: 12px 10px 14px; min-height: 92px; position: relative; }
+  .phase .id { font-size: 13px; font-weight: 650; }
+  .phase .name { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .phase .hrs { color: var(--muted); font-size: 11px; margin-top: 10px; }
+  .phase.now { outline: 1px solid var(--now); background: var(--now-dim); }
+  .phase.wait { opacity: 0.72; }
+  .dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; margin-right: 6px; background: var(--wait); }
+  .now .dot { background: var(--now); }
+  .steps { display: flex; flex-direction: column; gap: 8px; }
+  .step { display: grid; grid-template-columns: 92px 1fr auto; gap: 12px; align-items: center; background: var(--card); border-radius: 10px; padding: 10px 14px; }
+  .step .k { font-weight: 650; font-size: 13px; }
+  .step .t { color: var(--muted); font-size: 13px; }
+  .pill { font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 99px; padding: 3px 8px; }
+  .done { background: var(--done-dim); color: var(--done); }
+  .partial { background: var(--now-dim); color: var(--now); }
+  .blocked { background: var(--block-dim); color: var(--block); }
+  .pending { background: #262a33; color: var(--wait); }
+  .step.current { outline: 1px solid var(--now); }
+  .bars { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: grid; grid-template-columns: 36px 1fr 72px; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); }
+  .track { height: 8px; background: #262a33; border-radius: 99px; overflow: hidden; }
+  .fill { height: 100%; border-radius: 99px; background: #3d4452; }
+  .fill.now { background: var(--now); }
+  .cost { background: var(--card); border-radius: 12px; padding: 14px 16px; }
+  .cost .track { height: 10px; margin-top: 10px; }
+  .cost .fill { width: 0%; background: var(--done); }
+  .cost p { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 800px) {
+    .stats, .phases { grid-template-columns: 1fr 1fr; }
+    .step { grid-template-columns: 72px 1fr; }
+    .pill { grid-column: 2; justify-self: start; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>LLM serving</h1>
+    <div class="date">22 Nov 2026 · laptop only · $0</div>
+  </header>
+
+  <section class="stats">
+    <div class="stat zero"><b>$0</b><span>spent</span></div>
+    <div class="stat"><b>$100</b><span>ceiling</span></div>
+    <div class="stat"><b>2 / 5</b><span>M0 steps finished</span></div>
+    <div class="stat"><b>M0.5</b><span>current · blocked</span></div>
+  </section>
+
+  <h2>Phases</h2>
+  <section class="phases">
+    <article class="phase now"><div class="id"><i class="dot"></i>M0</div><div class="name">Laptop</div><div class="hrs">6–8 h · $0</div></article>
+    <article class="phase wait"><div class="id"><i class="dot"></i>M1</div><div class="name">Harness</div><div class="hrs">12–15 h · $0</div></article>
+    <article class="phase wait"><div class="id"><i class="dot"></i>M2</div><div class="name">2× GPU</div><div class="hrs">8 h + extra</div></article>
+    <article class="phase wait"><div class="id"><i class="dot"></i>M3</div><div class="name">Two VMs</div><div class="hrs">8 h</div></article>
+    <article class="phase wait"><div class="id"><i class="dot"></i>M4</div><div class="name">Write-up</div><div class="hrs">4–6 h · $0</div></article>
+    <article class="phase wait"><div class="id"><i class="dot"></i>M5</div><div class="name">Optional</div><div class="hrs">week 5</div></article>
+  </section>
+
+  <h2>M0</h2>
+  <section class="steps">
+    <div class="step"><div class="k">M0.1</div><div class="t">WSL cap on. Ubuntu disk on D:. Docker Desktop disk left on C:.</div><div class="pill partial">Partial</div></div>
+    <div class="step"><div class="k">M0.2</div><div class="t">Repo committed. Disk check fails: C: has 8.0 GB free.</div><div class="pill partial">Partial</div></div>
+    <div class="step"><div class="k">M0.3</div><div class="t">Stand-in stream saved. Slim Python images only.</div><div class="pill done">Done</div></div>
+    <div class="step"><div class="k">M0.4</div><div class="t">kind request OK in 20 s. Cluster deleted.</div><div class="pill done">Done</div></div>
+    <div class="step current"><div class="k">M0.5</div><div class="t">Workers idle. Job 1 held. No completed log.</div><div class="pill blocked">Blocked</div></div>
+  </section>
+
+  <h2>Planned hours</h2>
+  <section class="bars">
+    <div class="bar-row"><span>M0</span><div class="track"><div class="fill now" style="width:53%"></div></div><span>6–8</span></div>
+    <div class="bar-row"><span>M1</span><div class="track"><div class="fill" style="width:90%"></div></div><span>12–15</span></div>
+    <div class="bar-row"><span>M2</span><div class="track"><div class="fill" style="width:67%"></div></div><span>8+2–3</span></div>
+    <div class="bar-row"><span>M3</span><div class="track"><div class="fill" style="width:53%"></div></div><span>8</span></div>
+    <div class="bar-row"><span>M4</span><div class="track"><div class="fill" style="width:37%"></div></div><span>4–6</span></div>
+    <div class="bar-row"><span>M5</span><div class="track"><div class="fill" style="width:20%"></div></div><span>optional</span></div>
+  </section>
+
+  <h2>Cost</h2>
+  <section class="cost">
+    <b>$0</b> of $100
+    <div class="track"><div class="fill"></div></div>
+    <p>No GPU rented. No 7B or 72B download.</p>
+  </section>
+</main>
+</body>
+</html>
