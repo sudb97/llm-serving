@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.cache/
+
+# Large files that must not land in git
+*.vhdx
+*.vhd
+*.tar
+*.tar.gz
+*.img
+*.safetensors
+*.gguf
+*.pt
+*.pth
+*.onnx
+
+# Tools installed into bin/ on D: (kind, kubectl)
+bin/*
+!bin/.gitkeep
+
+# Local scratch
+results/slurm/m0-logs/
+artifacts/docker/m0-run/
