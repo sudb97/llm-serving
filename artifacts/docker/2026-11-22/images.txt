@@ -1,0 +1,3 @@
+REPOSITORY            TAG       DIGEST                                                                    IMAGE ID       CREATED          SIZE
+llm-serving-harness   latest    sha256:95ae2a5aa2f4b27c49ad202a64a9b6730d52df1d7499c3eab104d8d82463c023   95ae2a5aa2f4   55 seconds ago   196MB
+llm-serving-standin   latest    sha256:f245a6d46f287946cd74eef463817b51dde9282d39c2e30ca541d711eb2c3142   f245a6d46f28   2 minutes ago    215MB

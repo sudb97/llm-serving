@@ -1,0 +1,87 @@
+{
+  "base_url": "http://standin:8000",
+  "model": "standin-cpu",
+  "concurrency": 1,
+  "health_status": 200,
+  "health_body": {
+    "status": "ok"
+  },
+  "health_error": null,
+  "requests": [
+    {
+      "prompt": "Say hello in one short sentence.",
+      "ttft_ms": 52.579,
+      "token_times_ms": [
+        20.57,
+        20.358,
+        20.458,
+        20.315,
+        20.39,
+        20.822,
+        20.426
+      ],
+      "tokens": [
+        "Hello",
+        ",",
+        " this",
+        " is",
+        " the",
+        " CPU",
+        " stand-in",
+        "."
+      ],
+      "output": "Hello, this is the CPU stand-in.",
+      "error": null
+    },
+    {
+      "prompt": "Name a primary color.",
+      "ttft_ms": 52.684,
+      "token_times_ms": [
+        20.378,
+        20.679,
+        20.441,
+        20.415,
+        20.4,
+        20.356,
+        20.56
+      ],
+      "tokens": [
+        "Hello",
+        ",",
+        " this",
+        " is",
+        " the",
+        " CPU",
+        " stand-in",
+        "."
+      ],
+      "output": "Hello, this is the CPU stand-in.",
+      "error": null
+    },
+    {
+      "prompt": "What is two plus two?",
+      "ttft_ms": 52.216,
+      "token_times_ms": [
+        20.334,
+        20.555,
+        20.401,
+        20.437,
+        20.474,
+        20.394,
+        20.494
+      ],
+      "tokens": [
+        "Hello",
+        ",",
+        " this",
+        " is",
+        " the",
+        " CPU",
+        " stand-in",
+        "."
+      ],
+      "output": "Hello, this is the CPU stand-in.",
+      "error": null
+    }
+  ]
+}

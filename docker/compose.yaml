@@ -1,0 +1,50 @@
+services:
+  standin:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.standin
+    image: llm-serving-standin:latest
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  harness:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.harness
+    image: llm-serving-harness:latest
+    depends_on:
+      standin:
+        condition: service_healthy
+    volumes:
+      - ..:/work
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work/harness/src
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        day=$$(date +%F)
+        mkdir -p "artifacts/docker/$$day"
+        echo "health from harness container:"
+        curl -fsS "http://standin:8000/health" | tee "artifacts/docker/$$day/health.txt"
+        echo
+        python -m harness \
+          --base-url http://standin:8000 \
+          --model standin-cpu \
+          --concurrency 1 \
+          --prompts harness/prompts/default.jsonl \
+          --out "artifacts/docker/$$day/stream-chat.json"

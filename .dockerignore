@@ -1,0 +1,9 @@
+.git
+bin
+results
+artifacts
+**/.venv
+**/__pycache__
+**/*.vhdx
+**/*.tar
+**/*.tar.gz
