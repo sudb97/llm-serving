@@ -110,3 +110,7 @@ PowerShell free space at the end: `C:` 8.04 GB, `D:` 134.2 GB. `C:` fell by abou
 - `kindest/node` (the kind node image)
 
 No vLLM, TensorRT-LLM, CUDA, or Triton image. Docker Desktop’s `ext4.vhdx` was not moved.
+
+## 23 Nov 2026
+
+The data disk was moved. See `results/docker/2026-11-23/m0-disk-check.md`.
