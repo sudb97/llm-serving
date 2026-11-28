@@ -1,0 +1,43 @@
+{
+  "kind": "chat",
+  "prompt": "What should the stand-in say?",
+  "messages": [
+    {
+      "role": "user",
+      "content": "What should the stand-in say?"
+    }
+  ],
+  "output": "Hello, this is the CPU stand-in.",
+  "started_at": "2026-11-28T16:48:45.235347+00:00",
+  "ttft_ms": 66.086,
+  "tpot_ms": 21.042,
+  "tok_per_s": 37.45,
+  "output_token_count": 8,
+  "wall_time_s": 0.214,
+  "error": null,
+  "concurrency": 1,
+  "context": null,
+  "model": "standin-cpu",
+  "checkpoint": null,
+  "gpu": "none",
+  "gpu_memory": "not reported",
+  "date": "2026-11-28",
+  "command_line": [
+    "/work/harness/src/harness/forward.py",
+    "--base-url",
+    "http://standin:8000",
+    "--model",
+    "standin-cpu",
+    "--gpu",
+    "none",
+    "--listen",
+    "0.0.0.0:8088",
+    "--page",
+    "chat/index.html",
+    "--out-dir",
+    "results/chat"
+  ],
+  "base_url": "http://standin:8000",
+  "cost_per_1m_tokens": null,
+  "not_a_cv_number": true
+}

@@ -1,0 +1,51 @@
+{
+  "kind": "chat",
+  "prompt": "And the next turn?",
+  "messages": [
+    {
+      "role": "user",
+      "content": "first"
+    },
+    {
+      "role": "assistant",
+      "content": "Hello, this is the CPU stand-in."
+    },
+    {
+      "role": "user",
+      "content": "And the next turn?"
+    }
+  ],
+  "output": "Hello, this is the CPU stand-in.",
+  "started_at": "2026-11-28T16:48:54.391914+00:00",
+  "ttft_ms": 52.331,
+  "tpot_ms": 20.393,
+  "tok_per_s": 40.966,
+  "output_token_count": 8,
+  "wall_time_s": 0.195,
+  "error": null,
+  "concurrency": 1,
+  "context": null,
+  "model": "standin-cpu",
+  "checkpoint": null,
+  "gpu": "none",
+  "gpu_memory": "not reported",
+  "date": "2026-11-28",
+  "command_line": [
+    "/work/harness/src/harness/forward.py",
+    "--base-url",
+    "http://standin:8000",
+    "--model",
+    "standin-cpu",
+    "--gpu",
+    "none",
+    "--listen",
+    "0.0.0.0:8088",
+    "--page",
+    "chat/index.html",
+    "--out-dir",
+    "results/chat"
+  ],
+  "base_url": "http://standin:8000",
+  "cost_per_1m_tokens": null,
+  "not_a_cv_number": true
+}

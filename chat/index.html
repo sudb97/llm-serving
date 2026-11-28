@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local chat</title>
+<style>
+  body {
+    margin: 0;
+    background: #12141a;
+    color: #e7e4dc;
+    font: 16px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; }
+  .note { color: #8f8b82; font-size: 13px; margin: 0 0 18px; }
+  .turn { background: #1c1f27; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+  .who { color: #8f8b82; font-size: 12px; margin-bottom: 4px; }
+  .reply { white-space: pre-wrap; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stats div { background: #12141a; border-radius: 8px; padding: 8px 10px; }
+  .stats b { display: block; font-size: 18px; font-weight: 600; }
+  .stats span { color: #8f8b82; font-size: 12px; }
+  form { display: flex; gap: 8px; margin-top: 16px; }
+  textarea {
+    flex: 1;
+    resize: vertical;
+    min-height: 64px;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #1c1f27;
+    color: #e7e4dc;
+    font: inherit;
+  }
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 0 16px;
+    background: #e0b07a;
+    color: #1c140c;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Local chat</h1>
+  <p class="note">Type a prompt. Earlier turns are sent again with it. The numbers under a reply are for that reply only. This page is not a resume table.</p>
+  <div id="log"></div>
+  <form id="form">
+    <textarea id="box" rows="3" placeholder="Type a prompt" autofocus></textarea>
+    <button type="submit">Send</button>
+  </form>
+</main>
+<script>
+const turns = [];
+const log = document.getElementById("log");
+const form = document.getElementById("form");
+const box = document.getElementById("box");
+const button = form.querySelector("button");
+
+function addTurn(who, text) {
+  const block = document.createElement("article");
+  block.className = "turn";
+  const label = document.createElement("div");
+  label.className = "who";
+  label.textContent = who;
+  const body = document.createElement("div");
+  body.className = "reply";
+  body.textContent = text;
+  block.appendChild(label);
+  block.appendChild(body);
+  log.appendChild(block);
+  return block;
+}
+
+function showStats(block, event) {
+  let stats = block.querySelector(".stats");
+  if (!stats) {
+    stats = document.createElement("section");
+    stats.className = "stats";
+    stats.innerHTML = "<div><b></b><span>TTFT ms</span></div><div><b></b><span>TPOT ms</span></div><div><b></b><span>tokens/s</span></div>";
+    block.appendChild(stats);
+  }
+  const values = [event.ttft_ms, event.tpot_ms, event.tok_per_s];
+  stats.querySelectorAll("b").forEach((node, index) => {
+    const value = values[index];
+    node.textContent = value === null || value === undefined ? "—" : String(value);
+  });
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = box.value.trim();
+  if (!text) return;
+  box.value = "";
+  turns.push({ role: "user", content: text });
+  addTurn("You", text);
+  const reply = addTurn("Reply", "");
+  button.disabled = true;
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: turns.slice() }),
+    });
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let output = "";
+    while (true) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      let split = buffer.indexOf("\n\n");
+      while (split >= 0) {
+        const block = buffer.slice(0, split);
+        buffer = buffer.slice(split + 2);
+        const line = block.split("\n").find((item) => item.startsWith("data:"));
+        if (line) {
+          const payload = JSON.parse(line.slice(5).trim());
+          if (payload.type === "token") {
+            output += payload.content;
+            reply.querySelector(".reply").textContent = output;
+            showStats(reply, payload);
+          } else if (payload.type === "done") {
+            output = payload.output || output;
+            reply.querySelector(".reply").textContent = output;
+            showStats(reply, payload);
+            if (!payload.error) turns.push({ role: "assistant", content: output });
+          }
+        }
+        split = buffer.indexOf("\n\n");
+      }
+    }
+  } catch (err) {
+    reply.querySelector(".reply").textContent = String(err);
+  } finally {
+    button.disabled = false;
+    box.focus();
+  }
+});
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ Laptop practice only. No GPU, no model, $0. The [timeline](progress.html) is the
 
 vLLM and TensorRT-LLM run on the RunPod GPU machine, with the model. The laptop harness only calls that machine’s address. Stop the pod and the server is gone.
 
-A chatbot would be a separate small app: a text box, the pod address, and the earlier messages sent again each turn. The server does not remember the user. This project measures the server. It does not build that chat window yet.
+The local page is [chat-notes.md](chat-notes.md). It sends earlier messages again each turn. The server does not remember the user.
 
 ## What M0 is for
 

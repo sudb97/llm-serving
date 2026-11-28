@@ -1,0 +1,48 @@
+name: llm-serving-chat
+
+services:
+  standin:
+    image: llm-serving-standin:latest
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  chat:
+    image: llm-serving-harness:latest
+    depends_on:
+      standin:
+        condition: service_healthy
+    ports:
+      - "8088:8088"
+    volumes:
+      - ..:/work
+    working_dir: /work
+    environment:
+      PYTHONPATH: /work/harness/src
+    command:
+      - python
+      - -m
+      - harness.forward
+      - --base-url
+      - http://standin:8000
+      - --model
+      - standin-cpu
+      - --gpu
+      - none
+      - --listen
+      - 0.0.0.0:8088
+      - --page
+      - chat/index.html
+      - --out-dir
+      - results/chat

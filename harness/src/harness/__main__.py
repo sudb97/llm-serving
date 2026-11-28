@@ -83,13 +83,10 @@ def expand_prompts(prompts, concurrency):
     return [prompts[i % len(prompts)] for i in range(count)]
 
 
-def stream_chat(base_url, model, prompt, timeout=60):
+def iter_chat_events(base_url, model, messages, timeout=60):
+    """One clock. Starts immediately before the streaming POST. Yields token events, then done."""
     url = base_url.rstrip("/") + "/v1/chat/completions"
-    payload = {
-        "model": model,
-        "messages": [{"role": "user", "content": prompt}],
-        "stream": True,
-    }
+    payload = {"model": model, "messages": messages, "stream": True}
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
@@ -126,21 +123,52 @@ def stream_chat(base_url, model, prompt, timeout=60):
                     token_times_ms.append((now - last) * 1000.0)
                 last = now
                 tokens.append(content)
+                elapsed = now - started
+                running_tpot = (
+                    sum(token_times_ms) / len(token_times_ms) if token_times_ms else None
+                )
+                yield {
+                    "type": "token",
+                    "content": content,
+                    "ttft_ms": round_or_none(ttft_ms),
+                    "tpot_ms": round_or_none(running_tpot),
+                    "tok_per_s": round_or_none(len(tokens) / elapsed) if elapsed > 0 else None,
+                }
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
-    tpot_ms = None
-    if token_times_ms:
-        tpot_ms = sum(token_times_ms) / len(token_times_ms)
-    return {
-        "prompt": prompt,
+    wall_s = time.perf_counter() - started
+    tpot_ms = sum(token_times_ms) / len(token_times_ms) if token_times_ms else None
+    yield {
+        "type": "done",
         "started_at": started_wall,
         "ttft_ms": round_or_none(ttft_ms),
         "token_times_ms": [round(value, 3) for value in token_times_ms],
         "output_token_count": len(tokens),
         "tpot_ms": round_or_none(tpot_ms),
-        "tokens": tokens,
+        "tok_per_s": round_or_none(len(tokens) / wall_s) if wall_s > 0 else None,
+        "wall_time_s": round_or_none(wall_s),
+        "tokens": list(tokens),
         "output": "".join(tokens),
         "error": error,
+    }
+
+
+def stream_chat(base_url, model, prompt, timeout=60):
+    messages = [{"role": "user", "content": prompt}]
+    done = None
+    for event in iter_chat_events(base_url, model, messages, timeout=timeout):
+        if event["type"] == "done":
+            done = event
+    return {
+        "prompt": prompt,
+        "started_at": done["started_at"],
+        "ttft_ms": done["ttft_ms"],
+        "token_times_ms": done["token_times_ms"],
+        "output_token_count": done["output_token_count"],
+        "tpot_ms": done["tpot_ms"],
+        "tokens": done["tokens"],
+        "output": done["output"],
+        "error": done["error"],
     }
 
 
