@@ -1,0 +1,302 @@
+[
+  {
+    "id": "local-001",
+    "question": "Sam has 1 apples and gets 1 more. How many apples?",
+    "answer": "2",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-002",
+    "question": "Sam has 2 apples and gets 1 more. How many apples?",
+    "answer": "3",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-003",
+    "question": "Sam has 3 apples and gets 1 more. How many apples?",
+    "answer": "4",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-004",
+    "question": "Sam has 4 apples and gets 1 more. How many apples?",
+    "answer": "5",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-005",
+    "question": "Sam has 5 apples and gets 1 more. How many apples?",
+    "answer": "6",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-006",
+    "question": "Sam has 6 apples and gets 1 more. How many apples?",
+    "answer": "7",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-007",
+    "question": "Sam has 7 apples and gets 1 more. How many apples?",
+    "answer": "8",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-008",
+    "question": "Sam has 8 apples and gets 1 more. How many apples?",
+    "answer": "9",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-009",
+    "question": "Sam has 9 apples and gets 1 more. How many apples?",
+    "answer": "10",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-010",
+    "question": "Sam has 10 apples and gets 1 more. How many apples?",
+    "answer": "11",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-011",
+    "question": "Sam has 11 apples and gets 1 more. How many apples?",
+    "answer": "12",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-012",
+    "question": "Sam has 12 apples and gets 1 more. How many apples?",
+    "answer": "13",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-013",
+    "question": "Sam has 13 apples and gets 1 more. How many apples?",
+    "answer": "14",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-014",
+    "question": "Sam has 14 apples and gets 1 more. How many apples?",
+    "answer": "15",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-015",
+    "question": "Sam has 15 apples and gets 1 more. How many apples?",
+    "answer": "16",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-016",
+    "question": "Sam has 16 apples and gets 1 more. How many apples?",
+    "answer": "17",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-017",
+    "question": "Sam has 17 apples and gets 1 more. How many apples?",
+    "answer": "18",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-018",
+    "question": "Sam has 18 apples and gets 1 more. How many apples?",
+    "answer": "19",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-019",
+    "question": "Sam has 19 apples and gets 1 more. How many apples?",
+    "answer": "20",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-020",
+    "question": "Sam has 20 apples and gets 1 more. How many apples?",
+    "answer": "21",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-021",
+    "question": "Sam has 21 apples and gets 1 more. How many apples?",
+    "answer": "22",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-022",
+    "question": "Sam has 22 apples and gets 1 more. How many apples?",
+    "answer": "23",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-023",
+    "question": "Sam has 23 apples and gets 1 more. How many apples?",
+    "answer": "24",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-024",
+    "question": "Sam has 24 apples and gets 1 more. How many apples?",
+    "answer": "25",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-025",
+    "question": "Sam has 25 apples and gets 1 more. How many apples?",
+    "answer": "26",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-026",
+    "question": "Sam has 26 apples and gets 1 more. How many apples?",
+    "answer": "27",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-027",
+    "question": "Sam has 27 apples and gets 1 more. How many apples?",
+    "answer": "28",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-028",
+    "question": "Sam has 28 apples and gets 1 more. How many apples?",
+    "answer": "29",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-029",
+    "question": "Sam has 29 apples and gets 1 more. How many apples?",
+    "answer": "30",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-030",
+    "question": "Sam has 30 apples and gets 1 more. How many apples?",
+    "answer": "31",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-031",
+    "question": "Sam has 31 apples and gets 1 more. How many apples?",
+    "answer": "32",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-032",
+    "question": "Sam has 32 apples and gets 1 more. How many apples?",
+    "answer": "33",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-033",
+    "question": "Sam has 33 apples and gets 1 more. How many apples?",
+    "answer": "34",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-034",
+    "question": "Sam has 34 apples and gets 1 more. How many apples?",
+    "answer": "35",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-035",
+    "question": "Sam has 35 apples and gets 1 more. How many apples?",
+    "answer": "36",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-036",
+    "question": "Sam has 36 apples and gets 1 more. How many apples?",
+    "answer": "37",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-037",
+    "question": "Sam has 37 apples and gets 1 more. How many apples?",
+    "answer": "38",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-038",
+    "question": "Sam has 38 apples and gets 1 more. How many apples?",
+    "answer": "39",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-039",
+    "question": "Sam has 39 apples and gets 1 more. How many apples?",
+    "answer": "40",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-040",
+    "question": "Sam has 40 apples and gets 1 more. How many apples?",
+    "answer": "41",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-041",
+    "question": "Sam has 41 apples and gets 1 more. How many apples?",
+    "answer": "42",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-042",
+    "question": "Sam has 42 apples and gets 1 more. How many apples?",
+    "answer": "43",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-043",
+    "question": "Sam has 43 apples and gets 1 more. How many apples?",
+    "answer": "44",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-044",
+    "question": "Sam has 44 apples and gets 1 more. How many apples?",
+    "answer": "45",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-045",
+    "question": "Sam has 45 apples and gets 1 more. How many apples?",
+    "answer": "46",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-046",
+    "question": "Sam has 46 apples and gets 1 more. How many apples?",
+    "answer": "47",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-047",
+    "question": "Sam has 47 apples and gets 1 more. How many apples?",
+    "answer": "48",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-048",
+    "question": "Sam has 48 apples and gets 1 more. How many apples?",
+    "answer": "49",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-049",
+    "question": "Sam has 49 apples and gets 1 more. How many apples?",
+    "answer": "50",
+    "official_gsm8k_id": "UNSET"
+  },
+  {
+    "id": "local-050",
+    "question": "Sam has 50 apples and gets 1 more. How many apples?",
+    "answer": "51",
+    "official_gsm8k_id": "UNSET"
+  }
+]
