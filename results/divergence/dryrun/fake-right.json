@@ -1,0 +1,22 @@
+[
+  {
+    "token": "The",
+    "id": 1,
+    "logprob": -0.1
+  },
+  {
+    "token": "answer",
+    "id": 2,
+    "logprob": -0.21
+  },
+  {
+    "token": "was",
+    "id": 9,
+    "logprob": -0.5
+  },
+  {
+    "token": "4",
+    "id": 4,
+    "logprob": -0.4
+  }
+]
