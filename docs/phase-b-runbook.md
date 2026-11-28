@@ -32,11 +32,19 @@ Copy `results/` to `/mnt/d/Projects/llm-serving`. Stop both VMs in the dashboard
 
 ## Laptop check
 
-No cluster is running. On kubectl v1.37.2:
+On 28 Nov 2026, with the Slurm stack already stopped, the existing kind cluster `llm-dryrun` was started from the local `kindest/node` image. No GPU image was pulled. No VM was launched. The vLLM image was not pulled, and no vLLM pod was created.
 
-`kubectl create --dry-run=client --validate=ignore -o name -f k8s/vllm-7b-deployment.yaml` prints `deployment.apps/vllm-7b`.
+`kubectl apply --dry-run=client -f` was run on each Phase B file. Saved stdout and stderr are in `results/k8s/local/2026-11-28/`. Each command exited 0:
 
-`kubectl apply --dry-run=client` still asks `http://localhost:8080` for the live object, so it does not succeed while kind is deleted. kind stays deleted.
+- `deployment.apps/vllm-7b created (dry run)`
+- `service/vllm-7b created (dry run)`
+- `configmap/prometheus-scrape-note created (dry run)`
+- `horizontalpodautoscaler.autoscaling/vllm-7b-draft created (dry run)`
+- `scaledobject.keda.sh/vllm-7b-draft created (dry run)`
+
+kind does not ship the KEDA API. The ScaledObject CRD was registered so that client dry-run could name the type. The KEDA controller was not installed, and no KEDA pod was started. KEDA vs HPA is still not chosen.
+
+The cluster was then deleted. `kind get clusters` printed `No kind clusters found.`
 
 ## Autoscaler
 
