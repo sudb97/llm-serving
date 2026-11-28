@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-scrape-note
+data:
+  note: |
+    Draft only. Do not apply on the laptop.
+    Scrape the vLLM /metrics port on the Phase B cluster.
+    The waiting-request series name is confirmed that day.
+    Often it looks like vllm:num_requests_waiting.

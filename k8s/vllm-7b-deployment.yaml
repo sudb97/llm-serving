@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-7b
+  labels:
+    app: vllm-7b
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm-7b
+  template:
+    metadata:
+      labels:
+        app: vllm-7b
+    spec:
+      containers:
+        - name: vllm
+          image: REPLACE_WITH_VLLM_IMAGE
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - Qwen2.5-7B-Instruct
+            - --max-model-len
+            - "8192"
+          ports:
+            - name: http
+              containerPort: 8000
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10

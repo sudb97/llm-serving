@@ -1,0 +1,20 @@
+# NOT CHOSEN. KEDA vs HPA is still open. Do not apply on the laptop.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: vllm-7b-draft
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: vllm-7b
+  minReplicas: 1
+  maxReplicas: 2
+  metrics:
+    - type: External
+      external:
+        metric:
+          name: UNSET_WAITING_REQUESTS
+        target:
+          type: AverageValue
+          averageValue: "1"

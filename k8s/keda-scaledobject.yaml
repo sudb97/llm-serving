@@ -1,0 +1,17 @@
+# NOT CHOSEN. KEDA vs HPA is still open. Do not apply on the laptop.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: vllm-7b-draft
+spec:
+  scaleTargetRef:
+    name: vllm-7b
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus:9090
+        metricName: UNSET_WAITING_REQUESTS
+        query: UNSET_WAITING_REQUESTS
+        threshold: "1"
