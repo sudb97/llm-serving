@@ -21,6 +21,8 @@ A chatbot would be a separate small app: a text box, the pod address, and the ea
 
 M1 writes the real harness and the runbooks against this fake server. The same client later points at vLLM on the GPU.
 
+M1 notes: [m1-notes.md](m1-notes.md).
+
 ## Still open
 
 Docker Desktop on Windows does not stay up. Ubuntu’s Docker does, and that is the one that built the images. Updating Desktop needs an admin prompt.

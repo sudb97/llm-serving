@@ -1,0 +1,6 @@
+# HELP standin_up Fake CPU server is up. Not a GPU metric.
+# TYPE standin_up gauge
+standin_up 1
+# HELP standin_fake_tokens Pieces in the fixed fake reply.
+# TYPE standin_fake_tokens gauge
+standin_fake_tokens 8

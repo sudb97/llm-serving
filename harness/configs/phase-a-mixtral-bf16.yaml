@@ -1,0 +1,11 @@
+name: phase-a-mixtral-bf16
+base_url: http://REPLACE_ON_THE_CLOUD_MACHINE:8000
+model: Mixtral-8x7B-Instruct
+precision: BF16
+checkpoint: mistralai/Mixtral-8x7B-Instruct-v0.1
+tensor_parallel: 2
+gpu: UNSET
+context: 8192
+prompts: harness/prompts/default.jsonl
+concurrency: 1
+# Paid-day concurrency list written with the stand-in drill: 1, 4, 8.

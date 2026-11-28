@@ -1,0 +1,9 @@
+name: local-standin
+base_url: http://standin:8000
+model: standin-cpu
+checkpoint: null
+gpu: none
+context: null
+prompts: harness/prompts/default.jsonl
+concurrency: 1
+metrics_url: http://standin:8000/metrics

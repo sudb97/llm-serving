@@ -5,7 +5,7 @@ import json
 import time
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 
 app = FastAPI()
 MODEL = "standin-cpu"
@@ -17,6 +17,20 @@ FAKE_TOKENS = ["Hello", ",", " this", " is", " the", " CPU", " stand-in", "."]
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics():
+    lines = [
+        "# HELP standin_up Fake CPU server is up. Not a GPU metric.",
+        "# TYPE standin_up gauge",
+        "standin_up 1",
+        "# HELP standin_fake_tokens Pieces in the fixed fake reply.",
+        "# TYPE standin_fake_tokens gauge",
+        f"standin_fake_tokens {len(FAKE_TOKENS)}",
+        "",
+    ]
+    return PlainTextResponse("\n".join(lines))
 
 
 @app.get("/v1/models")

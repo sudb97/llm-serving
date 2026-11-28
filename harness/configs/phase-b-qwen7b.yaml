@@ -1,0 +1,12 @@
+name: phase-b-qwen7b
+base_url: http://REPLACE_ON_THE_E2E_VM:8000
+model: Qwen2.5-7B-Instruct
+precision: BF16
+checkpoint: UNSET
+tensor_parallel: 1
+gpu: UNSET
+context: 8192
+prompts: harness/prompts/default.jsonl
+concurrency: 1
+# The plan body uses this model name. Qwen2.5-7B vs Mistral-7B is still open.
+# Paid-day concurrency list written with the stand-in drill: 1, 4, 8.
