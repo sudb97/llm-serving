@@ -34,7 +34,7 @@ Canonical plan page: [Multi-GPU LLM Serving: 4-week UAE portfolio plan](https://
 - Prepare every command, Dockerfile, manifest, and the harness on the laptop before you pay for anything.
 - Recheck the provider price page on the morning you launch. Rates move.
 - Phase A: rent **one** machine that already has two GPUs. Two separate one-GPU machines will not do.
-- Phase A: use RunPod Community, not Secure. If 2× H100 Community is missing or has jumped in price, use 2× A100 80GB Community, not Lambda and not Secure.
+- Phase A: use RunPod **Secure Cloud**, 2× H100 SXM 80GB (confirmed 29 Nov 2026). Community Cloud is out because its stock is unreliable. Not Lambda. Updated 2026-12-11.
 - Phase B: use two 1× L4 VMs on-demand, not A40, unless an L4 has already failed to fit 7B. Do not buy an E2E committed term.
 - Set a phone alarm at **6 hours** and at **8 hours** in every paid session.
 - Stop the machine the moment results are copied off. RunPod bills per second; E2E bills per minute. Closing the SSH window does not stop billing.
@@ -126,14 +126,14 @@ The correctness gate, roofline notebook, logprob comparison, and autoscaling swe
 
 ### Phase A — RunPod, one 2× GPU machine
 
-- **Recommended:** 2× H100 PCIe 80GB, RunPod Community, about $1.99 per GPU-hour ($3.98/hour for the pair). Prices read 15 November 2026; recheck [runpod.io/pricing](https://www.runpod.io/pricing) before launch.
-- **Fallback:** 2× A100 80GB Community, about $1.19 per GPU-hour ($2.38/hour for the pair), if H100 Community is missing or too expensive.
+- **Confirmed (Updated 2026-12-11):** 2× H100 SXM 80GB, RunPod Secure Cloud, $4.39 per GPU-hour ($8.78/hour for the pair). Price read 29 November 2026; recheck [runpod.io/pricing](https://www.runpod.io/pricing) before launch. The earlier plan said 2× H100 PCIe on Community at about $3.98/hour for the pair.
+- **Fallback:** the old 2× A100 80GB Community fallback is no longer valid, because Community Cloud is out. No Secure Cloud A100 fallback has been confirmed.
 - **Not in budget:** Lambda 2× H100 SXM (about $76 for 8 hours before Phase B).
-- Optional nicer interconnect, only if you can afford about $11 more: 2× H100 SXM Community.
+- H100 SXM is now the chosen board (Secure Cloud), not an optional upgrade. Updated 2026-12-11.
 
-**Main model:** Qwen2.5-72B-Instruct in **FP8**, TP=2. Official Qwen weights are BF16 and are about 135.4 GB — they will not leave useful KV-cache room on 2×80GB, and you must **not** load them on the rented machine to quantize in place. Use a pre-quantized FP8 checkpoint built for vLLM, for example `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic`, and record the exact repository in the results file. That is not the official Qwen file. Plan an 8,000-token context, not the full 128,000.
+**Main model:** Qwen2.5-72B-Instruct in **FP8**, TP=2. Official Qwen weights are BF16 and are about 135.4 GB — they will not leave useful KV-cache room on 2×80GB, and you must **not** load them on the rented machine to quantize in place. Use a pre-quantized FP8 checkpoint. **Pinned (Updated 2026-12-11):** `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic` at revision `4d9910ef10cf92b072dad8ce7c2a2929fac4fe0f`, used by both vLLM and TensorRT-LLM. See `results/vllm/2xH100/prep-2026-12-11.md`. That is not the official Qwen file. Plan an 8,000-token context, not the full 128,000.
 
-**Second model:** Mixtral 8x7B Instruct in **BF16**, TP=2, official `mistralai/Mixtral-8x7B-Instruct-v0.1` (accept the Hugging Face licence before the paid day). Mixtral is a mixture-of-experts model: eight expert networks, two used per word, but all ~46.7B parameters still sit in memory. BF16 weights are about 93.4 GB, which fits on 2×80GB and does not fit on one 80GB card. Mixtral FP8 would fit on a single 80GB card, so it is not the two-GPU story; you may try it only if time remains.
+**Second model:** Mixtral 8x7B Instruct in **BF16**, TP=2, official `mistralai/Mixtral-8x7B-Instruct-v0.1`, pinned at revision `602298b38fe326f77cfaa480a57cd0494aaf3bfb` (Updated 2026-12-11: Apache 2.0 and not gated, so there is no licence to accept; safetensors only). Mixtral is a mixture-of-experts model: eight expert networks, two used per word, but all ~46.7B parameters still sit in memory. BF16 weights are about 93.4 GB, which fits on 2×80GB and does not fit on one 80GB card. Mixtral FP8 would fit on a single 80GB card, so it is not the two-GPU story; you may try it only if time remains.
 
 vLLM supports both models with `--tensor-parallel-size 2`. TensorRT-LLM lists Mixtral explicitly and supports the Qwen2 architecture that Qwen2.5-72B uses; confirm the build recipe on the day, and time-box it. Build Qwen first. Mixtral in TensorRT-LLM is extra.
 
@@ -157,21 +157,21 @@ A prepaid E2E wallet must already hold about **24 hours of credit per machine** 
 
 Prices below were read on 15 November 2026 (Asia/Calcutta). Rupee conversions use about ₹94.24 per US dollar that day. Recheck before you launch.
 
-The five added workstreams need about **2 to 3 extra hours on the 2× H100 pair** after the core bake-off. At $1.99 per GPU-hour that is 2 × $1.99 × 2 to 3 hours = **about $8 to $12**. The roofline notebook uses numbers you already measured, so it adds no GPU time. The eval scripts, divergence script, and autoscaling files are written on the laptop. The L4 divergence run and the latency–cost sweep fit inside the existing Phase B window if you time-box them. The hard ceiling stays **$100**.
+The five added workstreams need about **2 to 3 extra hours on the 2× H100 pair** after the core bake-off. At $4.39 per GPU-hour that is 2 × $4.39 × 2 to 3 hours = **about $18 to $26** (Updated 2026-12-11; it was about $8 to $12 at the old rate). The roofline notebook uses numbers you already measured, so it adds no GPU time. The eval scripts, divergence script, and autoscaling files are written on the laptop. The L4 divergence run and the latency–cost sweep fit inside the existing Phase B window if you time-box them. The hard ceiling stays **$100**.
 
 | Item | Planned hours and rate | Cost |
 | --- | --- | --- |
 | M0 + M1 laptop work (including new scripts and notebook skeleton) | 0 GPU hours | $0 |
-| Phase A core bake-off | 2× H100 PCIe × 8 hours × $3.98/hour | $31.84 (about ₹3,001) |
-| Phase A extra: latency trace, 7B eval, H100 logprobs | 2× H100 PCIe × 2–3 hours × $3.98/hour | about $8–12 (about ₹750–1,130) |
-| Phase A volume disk for weights (delete when done) | ~160–200 GB; $0.10/GB-month attached, $0.20 idle | allow $5–10 |
+| Phase A core bake-off | 2× H100 SXM Secure × 8 hours × $8.78/hour | $70.24 (about ₹6,619) |
+| Phase A extra: latency trace, 7B eval, H100 logprobs | 2× H100 SXM Secure × 2–3 hours × $8.78/hour | about $18–26 (about ₹1,655–2,482) |
+| Phase A global volume `llm-serving_storage` for weights (delete when done) | ~180 GiB stored; first 100 GB free, then $0.09/GB-month, plus request fees | about $7/month |
 | Phase B recommended (includes divergence + sweep + autoscaling, time-boxed) | 2 × L4 × 8 hours × ₹49/hour, ex-tax | ₹784 (about $8.32), plus GST |
 | M4 write-up and roofline notebook | laptop only, no extra GPU | $0 |
-| **Planned GPU + disk (10–11 H100-pair hours + 8 hours on two L4s)** | | **about $53–67** |
-| **Target with buffer and GST** | failed start, leftover L4 time, tax | **$75–90** |
+| **Planned GPU + disk (10–11 H100-pair hours + 8 hours on two L4s)** | | **about $103–112** |
+| **Target with buffer and GST** | failed start, leftover L4 time, tax | **above $100 at these hours** |
 | **Hard ceiling** | no third session, no 16-bit Qwen 72B, no A40 unless L4 failed | **$100** |
 
-A100 fallback for Phase A (8 core hours + 2–3 extra at 2 × $1.19 = $2.38/hour, plus Phase B L4 and disk): planned about $40–52, target $60–75, ceiling still $100.
+A100 fallback for Phase A: no longer valid (Updated 2026-12-11), because it assumed Community Cloud. The budget rows above were recalculated at $8.78/hour for the pair; at the planned 10–11 H100-pair hours, Phase A alone is about $88–97, so the planned hours no longer fit under the $100 ceiling once Phase B is added. The hours themselves are not changed here.
 
 Core time is still about 55–60 hours over 4 weeks (6–8 in week 1, then about 12–15 in each of weeks 2–4). The extra workstreams fit in that window: scripts in week 2, 2–3 H100-pair hours at the end of week 3, Phase B extras in week 4, roofline in the M4 write-up. Optional M5 adds 12–15 hours.
 
@@ -185,7 +185,7 @@ The calendar stays **4 to 5 weeks**. The new workstreams are folded into M1–M4
 | --- | --- | --- | --- | --- |
 | Week 1 — 16–20 Nov 2026 | M0 laptop setup. Interviews on 17 and 20 Nov come first. | 6–8 | $0 | None. Interviews first. |
 | Week 2 — 21–27 Nov | M1 finish harness, runbooks, eval/divergence/roofline scripts, KEDA manifests, optional Triton | 12–15 | $0 | Write all five scripts and the written thresholds. No GPU. |
-| Week 3 — 28 Nov – 4 Dec | M2 Phase A: 8-hour core bake-off, then 2–3 extra H100-pair hours | 12–15 including the session | ~$40–44 + disk | Latency-gap trace (1). H100 legs of the eval gate (2) and logprobs for divergence (4). |
+| Week 3 — 28 Nov – 4 Dec | M2 Phase A: 8-hour core bake-off, then 2–3 extra H100-pair hours | 12–15 including the session | ~$88–97 + storage (Updated 2026-12-11) | Latency-gap trace (1). H100 legs of the eval gate (2) and logprobs for divergence (4). |
 | Week 4 — 5–11 Dec | M3 Phase B, then M4 write-up and roofline notebook | 12–15 including the session | ~₹784 + GST | L4 leg of divergence (4). Latency–cost sweep and KEDA/HPA (5). Fill the roofline notebook from saved numbers (3), no extra GPU. |
 | Optional, 12–18 Dec | M5 FP8 kernel, only if energy and budget remain | 12–15 | only if still inside the target | Not required for the five workstreams. |
 
@@ -617,9 +617,9 @@ Goal of M1: the paid weekends are not spent debugging. The harness is the source
 
 **Steps.** Write `docs/phase-a-runbook.md` that includes, in order:
 
-1. Recheck [RunPod pricing](https://www.runpod.io/pricing). Prefer Community 2× H100 PCIe; fall back to Community 2× A100 80GB.
+1. Recheck [RunPod pricing](https://www.runpod.io/pricing). Use Secure Cloud 2× H100 SXM (Updated 2026-12-11).
 
-2. Create a RunPod network volume of about 200 GB **before** the big machine, and download weights onto it (a small/cheaper pod is fine for the download). Do not download official Qwen2.5-72B **BF16**. Download the pre-quantized FP8 checkpoint (for example `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic`) and `mistralai/Mixtral-8x7B-Instruct-v0.1`. Accept the Mixtral licence and log in with a Hugging Face token on the cloud machine, not by pasting the token into this repo.
+2. Use the global volume `llm-serving_storage` (Updated 2026-12-11; it replaces the ~200 GB network volume and grows with the data), and download weights onto it (a small/cheaper pod is fine for the download). Set the container disk to about 150 GB for TensorRT-LLM engines and scratch. Do not download official Qwen2.5-72B **BF16**. Download the pinned checkpoints listed in `results/vllm/2xH100/prep-2026-12-11.md`, including `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic` and `mistralai/Mixtral-8x7B-Instruct-v0.1`. Mixtral is Apache 2.0 and not gated. Put the Hugging Face token on the cloud machine as a RunPod secret, not by pasting the token into this repo.
 
 3. Launch **one** 2× GPU pod attached to that volume. Set phone alarms at 6 hours and 8 hours. Record the instance type, GPU names, `nvidia-smi`, interconnect (PCIe vs SXM), the $/hour rate, and the date at the top of the day’s notes.
 
@@ -762,19 +762,19 @@ Goal of M2: measured vLLM numbers for Qwen 72B FP8 and Mixtral BF16, intra-node 
 
 ### M2.0 — Final unpaid prep
 
-**Goal.** The volume, licences, alarms, and runbook are ready so the expensive machine is not used for setup.
+**Goal.** The volume, alarms, and runbook are ready so the expensive machine is not used for setup.
 
-**Steps.** Recheck prices. Confirm the Hugging Face token works (do not commit it). Accept the Mixtral licence. Prefetch both checkpoints onto a RunPod volume if you can do that on a cheaper machine. Charge the phone, set 6-hour, 8-hour, and 11-hour alarms as reminders you will arm when the pod starts. Read the runbook out loud once.
+**Steps.** Recheck prices. Confirm the Hugging Face token works (do not commit it). Prefetch the pinned checkpoints onto the global volume `llm-serving_storage` if you can do that on a cheaper machine (Updated 2026-12-11: Mixtral is Apache 2.0 and not gated, so there is no licence to accept). Charge the phone, set 6-hour, 8-hour, and 11-hour alarms as reminders you will arm when the pod starts. Read the runbook out loud once.
 
 **Done when.** Weights are on a volume (or you have a clear plan to download during NCCL), and you know the stop/terminate clicks in the RunPod UI.
 
-**Artifact.** A short `results/vllm/2xH100/prep-<date>.md` listing the volume ID, the checkpoint repos, and the rate you expect to pay. No 2× H100 launch is required to finish this block if the volume was filled on a cheaper pod; otherwise start the download at the beginning of M2.1.
+**Artifact.** A short `results/vllm/2xH100/prep-<date>.md` listing the volume ID, the checkpoint repos, and the rate you expect to pay. Written as `results/vllm/2xH100/prep-2026-12-11.md`. No 2× H100 launch is required to finish this block if the volume was filled on a cheaper pod; otherwise start the download at the beginning of M2.1.
 
 ---
 
 ### M2.1 — Launch, record, arm alarms
 
-**Goal.** One 2× H100 (or 2× A100 fallback) Community pod is running, attached to the volume, and you have already recorded the facts you will need for $/1M tokens.
+**Goal.** One 2× H100 SXM Secure Cloud pod is running, attached to the global volume, and you have already recorded the facts you will need for $/1M tokens (Updated 2026-12-11).
 
 **Steps.** Follow `docs/phase-a-runbook.md`. Record GPU names, `nvidia-smi`, driver/CUDA, PCIe vs SXM, hourly rate, region, and start time (Asia/Calcutta). Arm the alarms. Clone or copy `/mnt/d/Projects/llm-serving` onto the machine (git pull, or rsync). Do not start a second pod.
 
@@ -1060,7 +1060,7 @@ Do this only if M2–M4 are already saved, energy remains, and the running total
 - [ ] Interviews (17 and 20 Nov 2026) are already done
 - [ ] M0 and M1 artifacts exist; harness works against the stand-in
 - [ ] Today’s price page was rechecked
-- [ ] Phase A: one 2× GPU Community machine, not two 1× machines, not Secure, not Lambda
+- [ ] Phase A: one 2× H100 SXM Secure Cloud machine, not two 1× machines, not Community, not Lambda (Updated 2026-12-11)
 - [ ] Phase A: pre-quantized Qwen FP8 only — no official 72B BF16
 - [ ] Weights are on a volume, or NCCL will run while they download
 - [ ] Phase B: two on-demand L4 VMs, wallet has ~₹2,352 plus GST buffer, no committed term
