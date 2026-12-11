@@ -2,11 +2,12 @@ name: phase-a-qwen72b-fp8
 base_url: http://REPLACE_ON_THE_CLOUD_MACHINE:8000
 model: Qwen2.5-72B-Instruct
 precision: FP8
-checkpoint: UNSET
+checkpoint: RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic
+revision: 4d9910ef10cf92b072dad8ce7c2a2929fac4fe0f
 tensor_parallel: 2
 gpu: UNSET
 context: 8192
 prompts: harness/prompts/default.jsonl
 concurrency: 1
 # Paid-day concurrency list written with the stand-in drill: 1, 4, 8.
-# Exact FP8 checkpoint is still open. An example name lives only in the Phase A runbook.
+# Pinned in M2.0. See results/vllm/2xH100/prep-2026-12-11.md.

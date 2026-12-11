@@ -3,9 +3,11 @@ base_url: http://REPLACE_ON_THE_CLOUD_MACHINE:8000
 model: Mixtral-8x7B-Instruct
 precision: BF16
 checkpoint: mistralai/Mixtral-8x7B-Instruct-v0.1
+revision: 602298b38fe326f77cfaa480a57cd0494aaf3bfb
 tensor_parallel: 2
 gpu: UNSET
 context: 8192
 prompts: harness/prompts/default.jsonl
 concurrency: 1
 # Paid-day concurrency list written with the stand-in drill: 1, 4, 8.
+# Pinned in M2.0, safetensors only. See results/vllm/2xH100/prep-2026-12-11.md.
