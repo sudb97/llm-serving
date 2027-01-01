@@ -13,7 +13,7 @@ Do not pull vLLM, TensorRT-LLM, CUDA, or Triton images on this laptop. Local wor
 
 ## 2× H100 SXM benchmark
 
-Full write-up: [docs/h100-benchmark-report.md](docs/h100-benchmark-report.md). The 7B rehearsals that fixed the clocks and cache settings: [docs/rehearsal-experiments.md](docs/rehearsal-experiments.md).
+Full write-up: [docs/h100-benchmark-report.md](docs/h100-benchmark-report.md). The 7B rehearsals that fixed the clocks and cache settings: [docs/rehearsal-experiments.md](docs/rehearsal-experiments.md). Interactive explorer: [Interactive vLLM Memory & Architecture Explorer](https://sudb97.github.io/llm-serving/).
 
 Both engines served `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic` at revision `4d9910ef10cf92b072dad8ce7c2a2929fac4fe0f`, tensor parallel size 2, on 2× H100 80GB HBM3. TensorRT-LLM 1.3.0 and vLLM 0.34.0. Timings were taken inside the pod at `127.0.0.1:8000`.
 

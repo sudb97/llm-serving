@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How vLLM Uses GPU Memory, CPU RAM, and Disk</title>
+<meta name="description" content="Interactive explorer of Qwen2.5-72B-Instruct-FP8-dynamic on vLLM 0.34.0 with two H100 80GB GPUs.">
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --bg-elev: #fffdf8;
+    --bg-subtle: #ece7dc;
+    --text: #1c1915;
+    --muted: #5f5a52;
+    --border: #d5cfc3;
+    --border-strong: #8a8478;
+    --accent: #1d4e89;
+    --kv: #c45c26;
+    --runtime: #1f7a5c;
+    --other: #8a8478;
+    --in: #1d4e89;
+    --out: #1f7a5c;
+    --danger: #b42318;
+    --warn: #b54708;
+    --ok: #027a48;
+    --shadow: 0 1px 0 rgba(28,25,21,.04);
+    --radius: 12px;
+    --font: "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  html[data-theme="dark"] {
+    --bg: #12141a;
+    --bg-elev: #1b1e27;
+    --bg-subtle: #242833;
+    --text: #ece8df;
+    --muted: #a39e94;
+    --border: #343a46;
+    --border-strong: #6d7380;
+    --accent: #7eb0e8;
+    --kv: #e08a55;
+    --runtime: #6fbfa3;
+    --other: #8f8b82;
+    --in: #7eb0e8;
+    --out: #6fbfa3;
+    --danger: #f97066;
+    --warn: #fdb022;
+    --ok: #47cd89;
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 var(--sans);
+  }
+  a { color: var(--accent); }
+  .topnav {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px;
+    padding: 10px 22px;
+    background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .topnav .brand { font-weight: 650; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
+  .topnav nav { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-left: auto; }
+  .topnav nav a { text-decoration: none; font-size: 14px; }
+  .theme-btn {
+    border: 1px solid var(--border); background: var(--bg-subtle); color: var(--text);
+    border-radius: 999px; padding: 6px 12px; cursor: pointer; font: 13px var(--sans);
+  }
+  main { max-width: 1280px; margin: 0 auto; padding: 28px 22px 72px; }
+  h1 { font-family: var(--font); font-size: clamp(28px, 4vw, 42px); line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .summary { color: var(--muted); font-size: 18px; max-width: 78ch; margin: 0 0 22px; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+  .toc a {
+    text-decoration: none; font-size: 13px; padding: 6px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+  }
+  section { margin: 0 0 36px; }
+  h2 { font-family: var(--font); font-size: 26px; letter-spacing: -0.02em; margin: 0 0 12px; }
+  h3 { font-size: 18px; margin: 22px 0 10px; }
+  p { max-width: 86ch; }
+  .muted { color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 16px 28px; margin: 14px 0; }
+  .control label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .02em; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-elev); }
+  .seg button {
+    border: 0; background: transparent; color: var(--text); padding: 8px 12px; cursor: pointer;
+    font: 13px var(--sans);
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  html[data-theme="dark"] .seg button[aria-pressed="true"] { color: #101218; }
+  .cfg-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .cfg-row button {
+    border: 1px solid var(--border); background: var(--bg-elev); color: var(--text);
+    border-radius: 999px; padding: 7px 12px; cursor: pointer; font: 13px var(--sans);
+  }
+  .cfg-row button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  html[data-theme="dark"] .cfg-row button.active { color: #101218; }
+  .now { font-size: 14px; color: var(--muted); }
+  .svg-wrap { width: 100%; overflow-x: auto; background: var(--bg-elev); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+  .svg-wrap svg { display: block; width: 100%; height: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--bg-elev); }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; vertical-align: top; text-align: left; }
+  th { background: var(--bg-subtle); font-weight: 650; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  .table-wrap table { border: 0; }
+  .tone-warning { color: var(--warn); font-weight: 650; }
+  .tone-success { color: var(--ok); font-weight: 650; }
+  .tone-danger { color: var(--danger); font-weight: 650; }
+  pre, code { font-family: var(--mono); }
+  pre {
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.45;
+  }
+  ol, ul { max-width: 86ch; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 8px 0 12px; font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  .eq { font-family: var(--mono); font-size: 14px; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+  .callout { border-left: 4px solid var(--accent); background: var(--bg-elev); padding: 12px 14px; border-radius: 0 10px 10px 0; }
+  details { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+  .steps { display: grid; gap: 10px; }
+  .step { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .step b { display: block; margin-bottom: 4px; }
+  tr.emph td { background: color-mix(in srgb, var(--accent) 12%, var(--bg-elev)); }
+  @media (max-width: 860px) {
+    .grid2 { grid-template-columns: 1fr; }
+    main { padding: 20px 14px 56px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topnav">
+    <a class="brand" href="#top">vLLM memory explorer</a>
+    <nav>
+      <a href="https://github.com/sudb97/llm-serving">GitHub repo</a>
+      <a href="https://github.com/sudb97/llm-serving/blob/main/docs/h100-benchmark-report.md">H100 benchmark report</a>
+    </nav>
+    <button class="theme-btn" id="theme-toggle" type="button" aria-label="Toggle light or dark theme">Theme</button>
+  </header>
+  <main id="top">
+    <h1>How vLLM Uses GPU Memory, CPU RAM, and Disk</h1>
+    <p class="summary">Follow Qwen2.5-72B-Instruct-FP8-dynamic through vLLM 0.34.0 on two H100 80GB GPUs, and see which settings free memory for more users.</p>
+    <div class="toc">
+      <a href="#runtime">Runtime system architecture</a>
+      <a href="#config-effects">How Each Config Knob Affects the System &amp; Metrics</a>
+      <a href="#explorer">Explore the memory settings</a>
+      <a href="#architecture">From disk to CPU to GPU</a>
+      <a href="#savings">Where every saving comes from</a>
+      <a href="#prefix">Sharing blocks with prefix caching</a>
+      <a href="#configs">Recorded settings for Configs A–E</a>
+      <a href="#interview">How to explain this in 60 seconds</a>
+    </div>
+
+    <section id="runtime">
+      <h2>Runtime system architecture</h2>
+      <p>Start here to see where everything lives while vLLM answers a request. The CPU turns text into tokens and decides which requests to run. The GPUs store the model weights and the KV cache, which remembers previous tokens so the model does not have to reprocess the whole conversation for each new token.</p>
+      <div class="controls" id="runtime-controls"></div>
+      <p class="now" id="now-showing"></p>
+      <div class="svg-wrap" id="runtime-svg"></div>
+      <h3>Follow one request: 1 → 2 → 3 → 4 → 5 → 6</h3>
+      <ol>
+        <li>Client → CPU: the tokenizer converts prompt text into token IDs, and the scheduler assigns KV block IDs.</li>
+        <li>CPU → GPUs: PCIe sends those token IDs and block IDs to GPU 0 and GPU 1.</li>
+        <li>GPU 0 and GPU 1 together, prefill: both read their FP8 weights, compute and store their share of the prompt's K/V, synchronize over NVLink, and produce the first token.</li>
+        <li>GPU 0 and GPU 1 together, decode loop: both read their FP8 weights and existing KV, synchronize over NVLink, and generate the next token.</li>
+        <li>GPUs → CPU: PCIe returns each generated token ID, including the first token from prefill.</li>
+        <li>CPU → Client: the detokenizer converts token IDs into text and streams the answer.</li>
+      </ol>
+      <p>Every generated token, including the first, goes through steps 5 and 6. Steps 2, 4, 5 and 6 repeat until the answer is complete. The dashed boot arrow happens only at startup. On a wide screen, follow the first four steps down and the last two steps up the output lane; on a phone, read all six from top to bottom.</p>
+      <p>KV block IDs and the small block rows are illustrative; dashed KV blocks represent free space. A generated token's own K/V is stored when that token is fed back into the next decode step.</p>
+      <h3>Where does each artifact live at runtime?</h3>
+      <div class="table-wrap"><table id="storage-table"></table></div>
+    </section>
+
+    <section id="config-effects">
+      <h2>How Each Config Knob Affects the System &amp; Metrics</h2>
+      <p>TTFT is the time until the first output token. TPOT is the time for each later token. Output tok/s is the total number of output tokens generated per second. Peak KV % is the fullest the KV cache got, and a preemption means vLLM paused a request because that cache was full.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Config knob</th><th>Diagram location</th><th>Effect on metrics</th></tr></thead>
+          <tbody>
+            <tr><td>FP8 weights + TP=2</td><td>GPU 0 and GPU 1: model weights, connected by NVLink</td><td>Fits the 72B model in 35.16 GiB per GPU, leaving about 33–37 GiB per GPU for KV cache. Smaller weights also reduce memory reads during prefill and decode; NVLink adds some communication between GPUs. This was fixed in every run, so its effect on TTFT, TPOT and output tok/s was not measured separately.</td></tr>
+            <tr><td><code>--kv-cache-dtype fp8</code></td><td>GPU physical KV cache blocks</td><td>Halves KV storage from 320 to 160 KiB per token, so more requests fit and fewer wait. Exp 2, c=128, A → B: peak KV 100% → 76.6%, preemptions 38 → 0, TTFT 14.66 → 6.94 s, output 1,363.8 → 1,774.8 tok/s. TPOT did not improve (57.3 → 58.2 ms).</td></tr>
+            <tr><td><code>--gpu-memory-utilization 0.95</code></td><td>GPU safety reserve → physical KV cache pool</td><td>Shrinks the reserve and gives 3.91 GiB more per GPU to KV cache. Exp 2, c=128, B → C: capacity 428,032 → 479,232 tokens, peak KV 76.6% → 68.4%, preemptions stayed at 0. TTFT (6.94 → 6.93 s), TPOT (58.2 ms) and output tok/s (1,774.8 → 1,776.2) barely changed because FP8 KV had already removed preemptions.</td></tr>
+            <tr><td><code>--enable-prefix-caching</code></td><td>CPU prefix hash index and block tables → shared GPU KV cache blocks</td><td>Reuses stored KV for a repeated prompt beginning, skipping most prefill work and avoiding duplicate storage. Exp 3, c=32, A → D: TTFT 2,720.3 → 412.0 ms, TPOT 68.3 → 21.4 ms, output 289.3 → 1,147.7 tok/s, peak KV 33.5% → 3.8%, with 0 preemptions in both. Helps little when prompts share no beginning.</td></tr>
+            <tr><td>All three serving settings: Config E</td><td>GPU KV cache pool and prefix sharing, on top of the same FP8 weights</td><td>Exp 4, c=128, shared-prefix prompts, A → E: TTFT 16.25 → 1.18 s, TPOT 57.8 → 30.1 ms, output 1,290.0 → 3,942.2 tok/s, peak KV 100% → 17.5%, preemptions 36 → 0.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="explorer">
+      <h2>Explore the memory settings</h2>
+      <p>Weights are the model's fixed knowledge. The KV cache is working memory that grows with every token of every active conversation. Change the settings below to update all the diagrams.</p>
+      <div class="cfg-row" id="config-buttons"></div>
+      <div class="controls" id="explorer-controls"></div>
+      <p id="match-note"></p>
+      <div class="table-wrap"><table id="readout-table"></table></div>
+      <p id="d-run-note" hidden></p>
+      <p id="unique-prefix-note" hidden>Unique prompts have no common prefix, so this calculation assumes no sharing. Switch to shared-prefix prompts to see the benefit.</p>
+      <pre id="serve-command"></pre>
+    </section>
+
+    <section id="architecture">
+      <h2>From disk to CPU to GPU</h2>
+      <div class="svg-wrap" id="arch-svg"></div>
+      <p>The disk stores files between runs. The CPU coordinates requests and keeps a small index of where each request's data lives. The GPUs hold the weights and the actual KV tensors, and both GPUs exchange partial results over NVLink. The block mappings and shared-memory step are architectural illustrations; the run recorded no host RAM measurements.</p>
+      <div class="grid2">
+        <div>
+          <h3>One GPU, in detail</h3>
+          <div class="table-wrap"><table id="gpu-detail-table"></table></div>
+        </div>
+        <div>
+          <h3>Reading this breakdown</h3>
+          <ul>
+            <li>The bars use the reported 79.65 GiB per GPU. Each H100 is sold as an 80 GB card.</li>
+            <li>The nominal reserve is 10% at 0.90 and 5% at 0.95, about 8.0 and 4.0 GiB. The logged vLLM budgets leave slightly more outside them, as shown in the table.</li>
+            <li>Runtime overhead is calculated as the logged budget minus weights and KV cache. The log does not give a separate size for CUDA graphs.</li>
+            <li>Token capacity is shared by the pair: the two GPUs store complementary halves, so adding their token counts would double-count.</li>
+            <li>The KV pool is allocated by vLLM for serving. Prefix caching reuses blocks inside that same pool; it does not change the pool's size.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="savings">
+      <h2>Where every saving comes from</h2>
+      <div class="grid2">
+        <div>
+          <h3>KV token capacity</h3>
+          <div class="svg-wrap" id="cmp-tokens"></div>
+        </div>
+        <div>
+          <h3>GPU memory per H100</h3>
+          <div class="legend">
+            <span><i class="swatch" style="background:var(--accent)"></i>FP8 model weights</span>
+            <span><i class="swatch" style="background:var(--kv)"></i>KV cache pool</span>
+            <span><i class="swatch" style="background:var(--runtime)"></i>Runtime + activations</span>
+          </div>
+          <div class="svg-wrap" id="cmp-memory"></div>
+        </div>
+      </div>
+      <p>The GPU memory chart uses the same four colors as the architecture diagram: weights, runtime and activations, KV cache, and memory outside the vLLM budget. Prefix caching in Config E changes how the KV pool is used, not how large it is.</p>
+      <div class="table-wrap"><table id="savings-table"></table></div>
+
+      <h3>Saving 1 · FP8 weights make room for the model</h3>
+      <div class="grid2">
+        <div class="svg-wrap" id="cmp-weights"></div>
+        <div>
+          <h3>Why two H100s are enough</h3>
+          <p>The original model in BF16 would be about 145 GB, or roughly 135 GiB. Split across two GPUs, that is about 67.5 GiB each, leaving little room for conversations.</p>
+          <p id="weights-disk-note"></p>
+          <p>Weight precision and KV-cache precision are separate settings. Every config used the same FP8 weights.</p>
+        </div>
+      </div>
+
+      <h3>Saving 2 · FP8 KV cache stores twice as many tokens</h3>
+      <div class="eq">KV bytes per token = 2 × 80 layers × 8 KV heads × 128 × bytes</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>KV format</th><th class="num">Per token, both GPUs</th><th class="num">Per token, one GPU</th><th class="num">Per 64-token block, one GPU</th></tr></thead>
+          <tbody>
+            <tr><td>BF16 or FP16 · 2 bytes</td><td class="num">320 KiB</td><td class="num">160 KiB</td><td class="num">10 MiB</td></tr>
+            <tr><td>FP8 · 1 byte</td><td class="num">160 KiB</td><td class="num">80 KiB</td><td class="num">5 MiB</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="eq">Config C/E: 7,488 blocks × 64 tokens × 80 KiB / 1,048,576 KiB per GiB = 36.5625 GiB per GPU</div>
+      <div class="eq">Config B: 6,688 blocks × 64 tokens × 80 KiB / 1,048,576 KiB per GiB = 32.65625 GiB per GPU</div>
+      <p>The first factor, 2, accounts for one Key and one Value vector. Qwen2.5-72B uses grouped-query attention: 64 query heads share only 8 KV heads. Config A and Config B therefore reserve the same 32.66 GiB per GPU, but B holds 428,032 tokens instead of 214,016. In Exp 2 at c=128, peak KV fell from 100% to 76.6%, and preemptions fell from 38 to 0.</p>
+      <p>The benchmark used BF16 for its 2-byte KV cache. FP16 takes the same amount of memory, but it was not tested separately.</p>
+
+      <h3>Saving 3 · A higher memory utilization gives KV more room</h3>
+      <div class="table-wrap"><table id="util-table"></table></div>
+      <p>This setting trades safety margin for concurrency. A smaller reserve leaves less room for unexpected allocations. In Exp 2 at c=128, throughput barely changed from B to C (1,774.8 to 1,776.2 output tokens/s), because FP8 KV had already removed the preemptions.</p>
+    </section>
+
+    <section id="prefix">
+      <h2>Sharing blocks with prefix caching</h2>
+      <p id="prefix-intro"></p>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--accent)"></i>Common prefix</span>
+        <span><i class="swatch" style="background:var(--kv)"></i>Private suffix and output</span>
+      </div>
+      <div class="svg-wrap" id="prefix-svg"></div>
+      <div class="table-wrap"><table id="prefix-table"></table></div>
+      <ul id="prefix-bullets"></ul>
+    </section>
+
+    <section id="configs">
+      <h2>Recorded settings for Configs A–E</h2>
+      <div class="table-wrap"><table id="configs-table"></table></div>
+      <p>Fixed for every config: tensor parallel size 2, maximum model length 8,192 tokens, maximum 256 sequences, and chunked prefill enabled. The context window limits one request; the KV pool is shared by all active requests.</p>
+      <div class="table-wrap"><table id="peak-table"></table></div>
+      <p>When the KV cache fills, vLLM pauses some running requests and frees their blocks. Those requests later recompute their KV cache and continue. All measured Exp 2 and Exp 4 requests completed, even when preemptions occurred. A dash means that combination was not run.</p>
+      <details>
+        <summary>Source and accounting notes</summary>
+        <ul>
+          <li>Source: the live vLLM 0.34.0 log and extracted results from the two-H100 benchmark on 25 December 2026.</li>
+          <li>A, B and D logged the same KV memory: 32.66 GiB per GPU. C and E logged 36.56 GiB. These values come directly from vLLM's startup memory lines.</li>
+          <li>Every config logged 40.44 GiB free after warmup, including 0.16 GiB already committed to KV cache, and kept 1.73 GiB for transient activations. Peak allocated activation memory was 1.05 GiB for A and B, 1.02 GiB for C and E, and 1.00 GiB for D.</li>
+          <li>The recorded E startup loaded weights in 16.71 s on GPU 0 and 16.91 s on GPU 1. Whole-server readiness took longer: 75 to 225 seconds for successful starts.</li>
+          <li>The local overlay showed 71 GB used and 130 GB available after download. The model download from Hugging Face was 75,213,652,864 bytes in 35.2 seconds.</li>
+          <li>GB is decimal (1,000,000,000 bytes); GiB is binary. Host CPU RAM and individual container-image sizes were not recorded.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="interview">
+      <h2>How to explain this in 60 seconds</h2>
+      <div class="steps">
+        <div class="step"><b>Fit the weights</b>FP8 weights plus tensor parallelism put 35.16 GiB of model weights on each of two H100s. The same weights stayed loaded in every config.</div>
+        <div class="step"><b>Expand the KV cache</b>FP8 KV halved storage from 320 to 160 KiB per token. Together with 0.95 memory utilization, capacity grew 2.24×, from 214,016 to 479,232 tokens. Exp 2 at c=128 went from 38 preemptions in A to 0 in B.</div>
+        <div class="step"><b>Share repeated context</b>PagedAttention lets many block tables point to the same prefix blocks. With 128 shared-prefix users, Config E peaked at 17.5% KV, made time to first token 13.77× faster, and raised output throughput 3.06× versus Config A.</div>
+      </div>
+      <div class="table-wrap" style="margin-top:16px">
+        <table>
+          <thead><tr><th>Exp 5 accuracy check</th><th class="num">BF16 KV</th><th class="num">FP8 KV</th></tr></thead>
+          <tbody>
+            <tr><td>vLLM needle retrieval</td><td class="num">20/20</td><td class="num">20/20</td></tr>
+            <tr><td>vLLM GSM8K math</td><td class="num">47/50 (94%)</td><td class="num">44/50 (88%)</td></tr>
+            <tr><td>TensorRT-LLM GSM8K math</td><td class="num">46/50 (92%)</td><td class="num">48/50 (96%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout" style="margin-top:14px">
+        <b>How to describe Exp 5 accurately.</b>
+        Exp 5 supports FP8 KV as a practical trade-off, but it does not prove zero quality loss. Retrieval was unchanged, and the average absolute log-probability difference on matching vLLM tokens was only 0.01179. However, vLLM answered three fewer math questions correctly. Say that you would run a larger, task-specific evaluation before deploying it.
+      </div>
+      <h3>A 60-second answer to practice</h3>
+      <pre>I served Qwen2.5-72B with vLLM 0.34.0 on two H100s using tensor parallelism. FP8 weights kept the model to 35.16 GiB per GPU, leaving room for KV cache. Switching the KV cache from BF16 to FP8 halved each token from 320 to 160 KiB, doubling capacity to 428,032 tokens. Raising GPU memory utilization from 0.90 to 0.95 added another 12%, reaching 479,232 tokens. Finally, PagedAttention prefix caching let 128 users share one 2,048-token prefix. At 128 concurrent users, shared-prefix usage fell to 17.5% and time to first token improved 13.77 times over baseline. Retrieval tests stayed at 20 out of 20, while a small math test dropped from 47 to 44 out of 50, so I would validate FP8 KV on a larger workload before production.</pre>
+    </section>
+  </main>
+<script>
+(function () {
+  "use strict";
+
+  const TOTAL = 81559 / 1024;
+  const WEIGHTS = 35.16;
+  const TRANSIENT = 1.73;
+  const BLOCK = 64;
+  const CONTEXT = 8192;
+  const POOLS = {
+    "0.90": { budget: 71.26, baseBlocks: 3344 },
+    "0.95": { budget: 75.22, baseBlocks: 3744 },
+  };
+  const CONFIGS = [
+    { id: "A", precision: "bf16", util: "0.90", prefix: "off", peakAct: "1.05", note: "Baseline" },
+    { id: "B", precision: "fp8", util: "0.90", prefix: "off", peakAct: "1.05", note: "FP8 KV" },
+    { id: "C", precision: "fp8", util: "0.95", prefix: "off", peakAct: "1.02", note: "FP8 KV + more memory" },
+    { id: "D", precision: "bf16", util: "0.90", prefix: "on", peakAct: "1.00", note: "Prefix caching only" },
+    { id: "E", precision: "fp8", util: "0.95", prefix: "on", peakAct: "1.02", note: "All savings combined" },
+  ];
+  const RUNS = {
+    "A2-32": [38.3, 0], "A2-64": [76.6, 0], "A2-96": [100, 28], "A2-128": [100, 38],
+    "B2-32": [19.1, 0], "B2-64": [38.3, 0], "B2-96": [57.4, 0], "B2-128": [76.6, 0],
+    "C2-32": [17.1, 0], "C2-64": [34.2, 0], "C2-96": [51.3, 0], "C2-128": [68.4, 0],
+    "A4-32": [40.2, 0], "A4-64": [80.4, 0], "A4-128": [100, 36],
+    "E4-32": [4.7, 0], "E4-64": [9, 0], "E4-128": [17.5, 0],
+    "D3-32": [3.8, 0],
+  };
+  const LATENCY = {
+    "A4-128": { ttft: 16250.9, tput: 1290.0 },
+    "E4-128": { ttft: 1180.5, tput: 3942.2 },
+  };
+  const DISK_BYTES = 75213652864;
+
+  const state = { precision: "bf16", util: "0.90", prefix: "off", conc: "128", workload: "unique" };
+
+  const n = (x, d) => Number(x).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const gib = (tokens, bytes) => tokens * 2 * 80 * 8 * 128 * bytes / 2 / 1024 ** 3;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+  function theme() {
+    return {
+      text: cssVar("--text"),
+      muted: cssVar("--muted"),
+      bg: cssVar("--bg-elev"),
+      subtle: cssVar("--bg-subtle"),
+      border: cssVar("--border"),
+      strong: cssVar("--border-strong"),
+      accent: cssVar("--accent"),
+      kv: cssVar("--kv"),
+      runtime: cssVar("--runtime"),
+      other: cssVar("--other"),
+      inn: cssVar("--in"),
+      out: cssVar("--out"),
+      danger: cssVar("--danger"),
+    };
+  }
+
+  function derive(precision, util, prefix, c, workload) {
+    const bytes = precision === "fp8" ? 1 : 2;
+    const blocks = POOLS[util].baseBlocks * (2 / bytes);
+    const tokens = blocks * BLOCK;
+    const kv = gib(tokens, bytes);
+    const budget = POOLS[util].budget;
+    const runtime = budget - WEIGHTS - kv;
+    const headroom = TOTAL - budget;
+    const matched = CONFIGS.find((x) => x.precision === precision && x.util === util && x.prefix === prefix);
+    const id = matched ? matched.id : null;
+    const sharing = workload === "shared" && prefix === "on";
+    const prefixTokens = workload === "shared" ? (sharing ? 2048 : c * 2048) : 0;
+    const needed = workload === "unique" ? c * (2048 + 512) : prefixTokens + c * (128 + 512);
+    const exp = workload === "unique" ? 2 : 4;
+    const measured = id ? RUNS[id + exp + "-" + c] : undefined;
+    const capacityEstimated = precision === "bf16" && util === "0.95";
+    return {
+      precision, util, prefix, c, workload, bytes, blocks, tokens, kv, budget, runtime, headroom,
+      id, sharing, prefixTokens, needed, exp, measured, capacityEstimated,
+      ratio: needed / tokens,
+      name: id ? "Config " + id : "Untested combination",
+      precName: precision === "fp8" ? "FP8" : "BF16 / FP16",
+    };
+  }
+  function configView(id, c, workload) {
+    const x = CONFIGS.find((k) => k.id === id);
+    return derive(x.precision, x.util, x.prefix, c == null ? 128 : c, workload || "unique");
+  }
+  function current() {
+    return derive(state.precision, state.util, state.prefix, Number(state.conc), state.workload);
+  }
+
+  function defs(id, t) {
+    return `<defs>
+      <marker id="${id}-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 Z" fill="${t.muted}" />
+      </marker>
+      <marker id="${id}-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="${t.inn}" />
+      </marker>
+      <marker id="${id}-out" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="${t.out}" />
+      </marker>
+      <marker id="${id}-boot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+        <path d="M0,0 L10,5 L0,10 Z" fill="${t.muted}" />
+      </marker>
+      <pattern id="${id}-extra" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="7" height="7" fill="${t.kv}" />
+        <line x1="0" y1="0" x2="0" y2="7" stroke="${t.bg}" stroke-width="2.5" />
+      </pattern>
+    </defs>`;
+  }
+
+  function memoryBar(v, x, y, w, h, id, t) {
+    const parts = [
+      { value: WEIGHTS, color: t.accent, op: 1 },
+      { value: v.runtime, color: t.runtime, op: 1 },
+      { value: v.kv, color: t.kv, op: 1 },
+      { value: v.headroom, color: t.other, op: 0.45 },
+    ];
+    let offset = x;
+    let out = "";
+    parts.forEach((p, i) => {
+      const sx = offset;
+      const sw = p.value / TOTAL * w;
+      offset += sw;
+      out += `<rect x="${sx}" y="${y}" width="${Math.max(0, sw)}" height="${h}" fill="${p.color}" fill-opacity="${p.op}" stroke="${t.bg}" stroke-width="1.5" />`;
+    });
+    const extra = v.kv - configView("A").kv;
+    if (extra > 0.001) {
+      out += `<rect x="${x + (v.budget - extra) / TOTAL * w}" y="${y}" width="${extra / TOTAL * w}" height="${h}" fill="url(#${id}-extra)" stroke="${t.text}" stroke-width="1" stroke-dasharray="3 2" />`;
+    }
+    out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${t.border}" />`;
+    return out;
+  }
+
+  function kvTiles(v, x, y, w, h, t) {
+    const maxKv = configView("C").kv;
+    const poolW = w * v.kv / maxKv;
+    const occupied = Math.min(1, v.ratio);
+    const count = Math.ceil(v.tokens / CONTEXT);
+    let out = `<rect x="${x}" y="${y}" width="${poolW}" height="${h}" fill="${t.kv}" fill-opacity="0.25" />`;
+    out += `<rect x="${x}" y="${y}" width="${poolW * occupied}" height="${h}" fill="${t.kv}" />`;
+    for (let i = 0; i < count; i++) {
+      const tx = x + poolW * i * CONTEXT / v.tokens;
+      out += `<line x1="${tx}" x2="${tx}" y1="${y}" y2="${y + h}" stroke="${t.bg}" stroke-width="1.5" />`;
+    }
+    out += `<rect x="${x}" y="${y}" width="${poolW}" height="${h}" fill="none" stroke="${t.strong}" />`;
+    if (v.ratio > 1) out += `<rect x="${x}" y="${y}" width="${poolW}" height="${h}" fill="none" stroke="${t.danger}" stroke-width="2.5" />`;
+    return out;
+  }
+
+  function txt(x, y, s, size, fill, weight, anchor, mono) {
+    return `<text x="${x}" y="${y}" font-size="${size || 13}" fill="${fill}" font-weight="${weight || 400}" text-anchor="${anchor || "start"}" font-family="${mono ? "ui-monospace, monospace" : "Segoe UI, system-ui, sans-serif"}">${esc(s)}</text>`;
+  }
+
+  function renderRuntime(v, width) {
+    const t = theme();
+    const mobile = width < 700;
+    const on = v.prefix === "on";
+    const prec = v.precision === "fp8" ? "FP8" : "BF16 / FP16";
+    const kvDetail = prec + " · " + n(v.tokens) + " tokens" + (v.capacityEstimated ? " (est.)" : "") + " · " + v.util;
+    const prefixLine = on ? "Prefix ON: matching requests share prefix blocks" : "Prefix OFF: each request stores its own blocks";
+    const cpuMap = [
+      "Metadata only; no K/V tensors",
+      "User 1: L0 → P4",
+      on ? "User 2: L0 → P4 (same prefix)" : "User 2: L0 → P40",
+      on ? "Prefix index: ON" : "Prefix index: OFF",
+    ];
+    const prefill = [
+      ["Read FP8 weights", "on both GPUs"],
+      ["Compute K & V", on ? "Reuse cached prefix" : "4 KV heads per GPU"],
+      ["Write K & V", "into both KV caches"],
+      ["Sync each layer", "NVLink AllReduce"],
+      ["Emit Token #1", "First output token"],
+    ];
+    const decode = [
+      ["Read FP8 weights", "+ existing KV caches"],
+      ["Sync each layer", "NVLink AllReduce"],
+      ["Append 1 K/V slot", "on each GPU"],
+      ["Emit next Token ID", "Repeat until done"],
+    ];
+
+    function frame(x, y, w, h, dashed, strong) {
+      return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${t.bg}" stroke="${strong ? t.strong : t.border}" stroke-width="${strong ? 1.5 : 1}" ${dashed ? 'stroke-dasharray="7 5"' : ""} />`;
+    }
+    function flow(d, kind) {
+      const color = kind === "in" ? t.inn : kind === "out" ? t.out : t.muted;
+      return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${kind === "boot" ? 1.6 : 2.4}" stroke-linejoin="round" ${kind === "boot" ? 'stroke-dasharray="7 5"' : ""} marker-end="url(#runtime-${kind})" />`;
+    }
+    function label(x, y, num, s, size) {
+      const stroke = num <= 4 ? t.inn : t.out;
+      return `<g><circle cx="${x + 13}" cy="${y - 5}" r="13" fill="${t.bg}" stroke="${stroke}" stroke-width="2.5" />${txt(x + 13, y, String(num), 13, t.text, 700, "middle")}${txt(x + 35, y, s, size || 15, t.text, 700)}</g>`;
+    }
+    function card(x, y, w, h, title, body, size) {
+      let s = frame(x, y, w, h) + txt(x + 12, y + 23, title, mobile ? 14 : 15, t.text, 700);
+      body.forEach((line, i) => { s += txt(x + 12, y + 46 + i * 20, line, size || 13, t.muted); });
+      return s;
+    }
+    function gpuStorage(x, y, w, g) {
+      const gpuH = 250;
+      let s = frame(x, y, w, gpuH);
+      s += txt(x + 14, y + 27, "GPU " + g + " · Shard " + g, 16, t.text, 700);
+      s += txt(x + w - 14, y + 27, "Half of the model", 12, t.muted, 400, "end");
+      s += `<rect x="${x + 14}" y="${y + 45}" width="9" height="9" rx="2" fill="${t.accent}" />`;
+      s += txt(x + 30, y + 54, "FP8 model weights", 14, t.text, 700);
+      s += txt(x + w - 14, y + 54, "35.16 GiB", 14, t.text, 700, "end");
+      s += txt(x + 30, y + 74, "32 Q heads + 4 KV heads + half MLP", 12, t.muted);
+      s += `<rect x="${x + 14}" y="${y + 93}" width="9" height="9" rx="2" fill="${t.runtime}" />`;
+      s += txt(x + 30, y + 102, "Transient activations", 14, t.text, 700);
+      s += txt(x + w - 14, y + 102, "1.73 GiB", 14, t.text, 700, "end");
+      s += txt(x + 30, y + 122, "+ " + n(v.runtime - TRANSIENT, 2) + " GiB other runtime (derived)", 12, t.muted);
+      s += `<line x1="${x + 14}" x2="${x + w - 14}" y1="${y + 138}" y2="${y + 138}" stroke="${t.border}" />`;
+      s += `<rect x="${x + 14}" y="${y + 153}" width="9" height="9" rx="2" fill="${t.kv}" />`;
+      s += txt(x + 30, y + 162, "Physical KV cache · 4 KV heads", 14, t.text, 700);
+      s += txt(x + w - 14, y + 162, n(v.kv, 2) + " GiB", 14, t.text, 700, "end");
+      s += txt(x + 30, y + 182, kvDetail, 12, t.muted);
+      for (let i = 0; i < 8; i++) {
+        const bw = (w - 44 - 7 * 5) / 8;
+        const filled = i < 6;
+        s += `<rect x="${x + 30 + i * (bw + 5)}" y="${y + 193}" width="${bw}" height="20" rx="3" fill="${filled ? t.kv : t.bg}" fill-opacity="${filled ? (on && i < 2 ? 1 : 0.5) : 1}" stroke="${filled ? t.kv : t.strong}" ${filled ? "" : 'stroke-dasharray="4 3"'} />`;
+      }
+      s += txt(x + 30, y + 234, prefixLine, 12, t.muted);
+      return s;
+    }
+    function phase(x, y, w, num, title, stages, mobilePhaseH) {
+      const phaseH = mobile ? mobilePhaseH : 100;
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${phaseH}" rx="10" fill="${t.bg}" stroke="${t.inn}" stroke-width="1.5" />`;
+      s += label(x + 12, y + 27, num, title, mobile ? 13 : 15);
+      if (mobile) {
+        const rows = num === 3 ? [stages[0], stages[1], ["Write K/V on both GPUs;", "NVLink syncs each layer"], stages[4]] : stages;
+        rows.forEach((stage, i) => { s += txt(x + 14, y + 49 + i * 18, (i === 0 ? "" : "→ ") + stage.join(" "), 12, t.muted); });
+      } else {
+        stages.forEach((stage, i) => {
+          const gap = 24;
+          const sw = (w - 28 - gap * (stages.length - 1)) / stages.length;
+          const sx = x + 14 + i * (sw + gap);
+          s += txt(sx + sw / 2, y + 60, stage[0], 13, t.text, 700, "middle");
+          s += txt(sx + sw / 2, y + 80, stage[1], 12, t.muted, 400, "middle");
+          if (i < stages.length - 1) s += flow("M " + (sx + sw + 4) + " " + (y + 66) + " H " + (sx + sw + gap - 4), "in");
+        });
+      }
+      return s;
+    }
+
+    let W = 1200, H = 0, body = "";
+    const gpuH = 250;
+    if (!mobile) {
+      const mainX = 4, mainR = 904, mainW = mainR - mainX;
+      const clientY = 208, cpuY = 360, cpuH = 190, gpuY = 650;
+      const storageY = gpuY + 48;
+      const bandX = mainX + 16, bandR = mainR - 38, bandW = bandR - bandX;
+      const nvGap = 112;
+      const gpuW = (bandW - nvGap) / 2;
+      const gpu0X = bandX, gpu1X = bandX + gpuW + nvGap;
+      const centerX = bandX + bandW / 2;
+      const joinY = storageY + gpuH + 18;
+      const phaseY = storageY + gpuH + 42;
+      const decodeY = phaseY + 100 + 34;
+      const outputX = mainR - 19;
+      const gpuEnd = decodeY + 100 + 16;
+      const outX = 944, outW = 252, outC = outX + outW / 2;
+      const step5Y = gpuY + 42, step6Y = cpuY + 4;
+      H = gpuEnd + 8;
+      body += `<rect x="4" y="4" width="1192" height="132" rx="10" fill="${t.bg}" stroke="${t.strong}" stroke-dasharray="7 5" />`;
+      body += txt(20, 29, "Boot · once at startup, before any request", 16, t.text, 700);
+      body += txt(1180, 29, "Disk is idle during serving", 13, t.muted, 400, "end");
+      body += frame(20, 42, 730, 80);
+      body += txt(34, 64, "Container disk · FP8 safetensors · /root/models/qwen72b-fp8", 14, t.text, 700);
+      body += txt(34, 85, "Compiled model: /root/.cache/vllm", 13, t.muted);
+      body += txt(34, 107, "Persistent results: /workspace/h100-results/vllm (written by the host)", 13, t.muted);
+      body += flow("M 752 82 H 956", "boot");
+      body += txt(854, 66, "Boot (once)", 13, t.text, 700, "middle");
+      body += txt(854, 108, "70.3 GiB · ~17 s", 12, t.muted, 400, "middle");
+      body += frame(960, 42, 220, 80);
+      body += txt(1070, 75, "GPU 0 & GPU 1", 15, t.text, 700, "middle");
+      body += txt(1070, 98, "Load FP8 weight shards", 13, t.muted, 400, "middle");
+      body += `<line x1="${mainX}" x2="${mainX + 42}" y1="174" y2="174" stroke="${t.inn}" stroke-width="3" marker-end="url(#runtime-in)" />`;
+      body += txt(mainX + 54, 179, "Request & compute · read down · steps 1–4", 15, t.text, 700);
+      body += `<line x1="${outX - 180}" x2="${outX - 138}" y1="174" y2="174" stroke="${t.out}" stroke-width="3" marker-end="url(#runtime-out)" />`;
+      body += txt(outX - 126, 179, "Streamed output · read up · steps 5–6", 15, t.text, 700);
+      body += frame(mainX, clientY, mainW, 54, false, true);
+      body += txt(mainX + 18, clientY + 34, "Client", 17, t.text, 700);
+      body += txt(mainX + 100, clientY + 34, "Sends a prompt and receives the answer", 14, t.muted);
+      body += txt(mainR - 18, clientY + 34, v.name, 14, t.muted, 400, "end");
+      body += flow("M " + (mainX + 38) + " " + (clientY + 54) + " V " + (cpuY - 3), "in");
+      body += label(mainX + 60, clientY + 99, 1, "Client → CPU · prompt text");
+      body += txt(mainX + 95, clientY + 122, "Tokenizer creates token IDs; scheduler assigns KV blocks", 13, t.muted);
+      body += frame(mainX, cpuY, mainW, cpuH, false, true);
+      body += txt(mainX + 18, cpuY + 29, "Host CPU RAM · control plane", 18, t.text, 700);
+      body += card(mainX + 16, cpuY + 44, 276, 130, "API server & tokenizer", ["Prompt text → prompt token IDs", "Integers: [id₁, id₂, id₃, …]"], 13);
+      body += card(mainX + 308, cpuY + 44, 276, 130, "EngineCore scheduler", ["Waiting queue → request batches", "Allocates KV block IDs"], 13);
+      body += card(mainX + 600, cpuY + 44, mainW - 616, 130, "Block tables & prefix index", cpuMap, 12);
+      body += flow("M " + (mainX + 38) + " " + (cpuY + cpuH) + " V " + (gpuY - 3), "in");
+      body += label(mainX + 60, cpuY + cpuH + 43, 2, "CPU → GPU 0 & GPU 1 · PCIe");
+      body += txt(mainX + 95, cpuY + cpuH + 66, "Token IDs + KV block IDs", 13, t.muted);
+      body += frame(mainX, gpuY, mainW, gpuEnd - gpuY, false, true);
+      body += txt(mainX + 18, gpuY + 30, "GPU 0 & GPU 1 · HBM3 VRAM (TP=2)", 18, t.text, 700);
+      body += txt(mainR - 18, gpuY + 30, "Both GPUs process the same tokens together", 13, t.muted, 400, "end");
+      body += gpuStorage(gpu0X, storageY, gpuW, 0);
+      body += gpuStorage(gpu1X, storageY, gpuW, 1);
+      body += `<line x1="${gpu0X + gpuW + 3}" x2="${gpu1X - 3}" y1="${storageY + gpuH / 2}" y2="${storageY + gpuH / 2}" stroke="${t.muted}" stroke-width="1.8" marker-start="url(#runtime-arrow)" marker-end="url(#runtime-arrow)" />`;
+      body += txt(centerX, storageY + gpuH / 2 - 34, "NVLink", 14, t.text, 700, "middle");
+      body += txt(centerX, storageY + gpuH / 2 - 15, "AllReduce", 14, t.text, 700, "middle");
+      body += txt(centerX, storageY + gpuH / 2 + 26, "2× per layer", 12, t.muted, 400, "middle");
+      body += txt(centerX, storageY + gpuH / 2 + 43, "During steps", 12, t.muted, 400, "middle");
+      body += txt(centerX, storageY + gpuH / 2 + 59, "3 and 4", 12, t.muted, 400, "middle");
+      body += `<path d="M ${gpu0X + gpuW / 2} ${storageY + gpuH} V ${joinY} H ${gpu1X + gpuW / 2} V ${storageY + gpuH}" fill="none" stroke="${t.inn}" stroke-width="2.4" stroke-linejoin="round" />`;
+      body += flow("M " + centerX + " " + joinY + " V " + (phaseY - 3), "in");
+      body += phase(bandX, phaseY, bandW, 3, "Prefill · both GPUs together in TP=2 lockstep", prefill, 120);
+      body += flow("M " + centerX + " " + (phaseY + 100) + " V " + (decodeY - 3), "in");
+      body += phase(bandX, decodeY, bandW, 4, "Decode loop ↻ · both GPUs together in TP=2 lockstep", decode, 120);
+      body += `<rect x="${outX}" y="${clientY}" width="${outW}" height="${gpuEnd - clientY}" rx="10" fill="none" stroke="${t.out}" stroke-width="1.2" />`;
+      body += `<path d="M ${bandR} ${phaseY + 50} H ${outputX} V ${decodeY + 50}" fill="none" stroke="${t.out}" stroke-width="2.4" stroke-linejoin="round" />`;
+      body += flow("M " + bandR + " " + (decodeY + 50) + " H " + outC + " V " + (step5Y + 166 + 3), "out");
+      body += `<rect x="${outX + 12}" y="${step5Y}" width="${outW - 24}" height="166" rx="10" fill="${t.bg}" stroke="${t.out}" stroke-width="1.5" />`;
+      body += label(outX + 24, step5Y + 30, 5, "GPUs → CPU", 15);
+      body += txt(outX + 24, step5Y + 60, "Generated token ID", 13, t.muted);
+      body += txt(outX + 24, step5Y + 81, "over PCIe · tiny transfer", 13, t.muted);
+      body += txt(outX + 24, step5Y + 111, "First token from prefill,", 13, t.muted);
+      body += txt(outX + 24, step5Y + 131, "then each decode token", 13, t.muted);
+      body += flow("M " + outC + " " + step5Y + " V " + (step6Y + 166 + 3), "out");
+      body += `<rect x="${outX + 12}" y="${step6Y}" width="${outW - 24}" height="166" rx="10" fill="${t.bg}" stroke="${t.out}" stroke-width="1.5" />`;
+      body += label(outX + 24, step6Y + 30, 6, "CPU → Client", 15);
+      body += txt(outX + 24, step6Y + 60, "Detokenizer converts", 13, t.muted);
+      body += txt(outX + 24, step6Y + 81, "token IDs into text", 13, t.muted);
+      body += txt(outX + 24, step6Y + 111, "Streams the answer", 13, t.muted);
+      body += txt(outX + 24, step6Y + 131, "to the client", 13, t.muted);
+      body += flow("M " + outC + " " + step6Y + " V " + (clientY + 27) + " H " + (mainR + 3), "out");
+    } else {
+      W = 360;
+      const m = 12, cx = 28, diskY = 4, clientY = 326, cpuY = 442, cpuH = 430;
+      const gpuY = cpuY + cpuH + 84;
+      const g0Y = gpuY + 48, g1Y = g0Y + gpuH + 48;
+      const p3Y = g1Y + gpuH + 38, p4Y = p3Y + 120 + 38;
+      const gpuEnd = p4Y + 120 + 16;
+      const s5Y = gpuEnd + 48, s6Y = s5Y + 94 + 42;
+      H = s6Y + 94 + 4;
+      body += `<rect x="4" y="${diskY}" width="352" height="226" rx="10" fill="${t.bg}" stroke="${t.strong}" stroke-dasharray="7 5" />`;
+      body += txt(16, diskY + 26, "Boot · once at startup", 16, t.text, 700);
+      body += frame(14, diskY + 40, 332, 122);
+      body += txt(26, diskY + 61, "Container disk", 14, t.text, 700);
+      body += txt(26, diskY + 82, "/root/models/qwen72b-fp8", 12, t.muted, 400, "start", true);
+      body += txt(26, diskY + 102, "/root/.cache/vllm", 12, t.muted, 400, "start", true);
+      body += txt(26, diskY + 122, "/workspace/h100-results/vllm", 12, t.muted, 400, "start", true);
+      body += txt(26, diskY + 146, "Disk is idle during serving", 12, t.muted);
+      body += flow("M 30 " + (diskY + 162) + " V " + (diskY + 208), "boot");
+      body += txt(44, diskY + 183, "→ GPU 0 & GPU 1", 13, t.text, 700);
+      body += txt(44, diskY + 203, "70.3 GiB FP8 weights · ~17 s", 12, t.muted);
+      body += `<line x1="16" x2="48" y1="266" y2="266" stroke="${t.inn}" stroke-width="3" marker-end="url(#runtime-in)" />`;
+      body += txt(60, 271, "Request & compute · steps 1–4", 13, t.text, 700);
+      body += `<line x1="16" x2="48" y1="292" y2="292" stroke="${t.out}" stroke-width="3" marker-end="url(#runtime-out)" />`;
+      body += txt(60, 297, "Streamed output · steps 5–6", 13, t.text, 700);
+      body += frame(4, clientY, 352, 50, false, true);
+      body += txt(16, clientY + 31, "Client · sends prompt text", 15, t.text, 700);
+      body += flow("M " + cx + " " + (clientY + 50) + " V " + (cpuY - 3), "in");
+      body += label(46, clientY + 78, 1, "Client → CPU", 14);
+      body += txt(81, clientY + 99, "Tokenize prompt; assign KV blocks", 12, t.muted);
+      body += frame(4, cpuY, 352, cpuH, false, true);
+      body += txt(16, cpuY + 28, "Host CPU RAM", 17, t.text, 700);
+      body += card(m, cpuY + 42, 336, 92, "API server & tokenizer", ["Prompt text → prompt token IDs", "Integers: [id₁, id₂, id₃, …]"], 12);
+      body += card(m, cpuY + 144, 336, 92, "EngineCore scheduler", ["Waiting queue → request batches", "Allocates KV block IDs"], 12);
+      body += card(m, cpuY + 246, 336, 132, "Block tables & prefix index", cpuMap, 12);
+      body += txt(16, cpuY + 407, "Builds a batch for every iteration", 12, t.muted);
+      body += flow("M " + cx + " " + (cpuY + cpuH) + " V " + (gpuY - 3), "in");
+      body += label(46, cpuY + cpuH + 36, 2, "CPU → GPUs · PCIe", 14);
+      body += txt(81, cpuY + cpuH + 58, "Token IDs + KV block IDs", 12, t.muted);
+      body += frame(4, gpuY, 352, gpuEnd - gpuY, false, true);
+      body += txt(16, gpuY + 28, "GPU 0 & GPU 1 · HBM3 (TP=2)", 17, t.text, 700);
+      body += gpuStorage(m, g0Y, 336, 0);
+      body += `<line x1="16" x2="88" y1="${g0Y + gpuH + 24}" y2="${g0Y + gpuH + 24}" stroke="${t.muted}" stroke-width="1.5" marker-start="url(#runtime-arrow)" marker-end="url(#runtime-arrow)" />`;
+      body += txt(180, g0Y + gpuH + 29, "NVLink AllReduce · 2×/layer", 12, t.muted, 400, "middle");
+      body += `<line x1="272" x2="344" y1="${g0Y + gpuH + 24}" y2="${g0Y + gpuH + 24}" stroke="${t.muted}" stroke-width="1.5" marker-start="url(#runtime-arrow)" marker-end="url(#runtime-arrow)" />`;
+      body += gpuStorage(m, g1Y, 336, 1);
+      body += flow("M " + cx + " " + (g1Y + gpuH) + " V " + (p3Y - 3), "in");
+      body += phase(m, p3Y, 336, 3, "Prefill · both GPUs in TP=2 lockstep", prefill, 120);
+      body += flow("M " + cx + " " + (p3Y + 120) + " V " + (p4Y - 3), "in");
+      body += phase(m, p4Y, 336, 4, "Decode ↻ · both GPUs in TP=2 lockstep", decode, 120);
+      body += flow("M " + cx + " " + gpuEnd + " V " + (s5Y - 3), "out");
+      body += `<rect x="4" y="${s5Y}" width="352" height="94" rx="10" fill="${t.bg}" stroke="${t.out}" stroke-width="1.5" />`;
+      body += label(16, s5Y + 27, 5, "GPUs → CPU · PCIe", 14);
+      body += txt(16, s5Y + 52, "Each generated token ID · tiny transfer", 12, t.muted);
+      body += txt(16, s5Y + 73, "First token and every decode token", 12, t.muted);
+      body += flow("M " + cx + " " + (s5Y + 94) + " V " + (s6Y - 3), "out");
+      body += `<rect x="4" y="${s6Y}" width="352" height="94" rx="10" fill="${t.bg}" stroke="${t.out}" stroke-width="1.5" />`;
+      body += label(16, s6Y + 27, 6, "CPU → Client", 14);
+      body += txt(16, s6Y + 52, "Detokenizer converts token IDs into text", 12, t.muted);
+      body += txt(16, s6Y + 73, "Streams the answer to the client", 12, t.muted);
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Runtime architecture: boot once from disk, request and compute steps 1 to 4, streamed output steps 5 and 6">${defs("runtime", t)}${body}</svg>`;
+  }
+
+  function renderArch(v, width) {
+    const t = theme();
+    const mobile = width < 700;
+    const W = mobile ? 360 : 1200;
+    const diskLines = [
+      { a: "OS and vLLM 0.34.0 container image", b: "The software that runs the server" },
+      { a: "FP8 safetensors: " + n(DISK_BYTES / 1e9, 2) + " GB (" + n(DISK_BYTES / 1024 ** 3, 2) + " GiB)", b: "/root/models/qwen72b-fp8" },
+      { a: "Saved compiled model (torch.compile AOT cache)", b: "/root/.cache/vllm" },
+    ];
+    const hostLines = [
+      { a: "API server + tokenizer", b: "Text → token IDs; generated IDs → text" },
+      { a: "EngineCore + waiting queue", b: "Schedules the " + v.c + " selected concurrent requests" },
+      { a: "PagedAttention block tables", b: v.sharing ? "User 1: L0 → P4, L1 → P9 · User 2: L0 → P4" : "User 1: L0 → P4, L1 → P9 · User 2: L0 → P12" },
+      { a: "Prefix cache hash index: " + (v.prefix === "on" ? "ON" : "OFF"), b: v.prefix === "on" ? "Finds reusable full 64-token blocks" : "No lookup or sharing between requests" },
+      { a: "Optional CPU swap / offload", b: "Not configured in this benchmark" },
+    ];
+    const diskY = 4, diskH = 350;
+    const hostY = mobile ? diskY + diskH + 64 : 4;
+    const hostH = 350;
+    const gy = hostY + hostH + 70;
+    const gx = mobile ? 16 : 28;
+    const gw = W - gx * 2;
+    const legendRows = mobile ? 4 : 1;
+    const gpu0Y = gy + (mobile ? 76 + legendRows * 23 : 112);
+    const gpu1Y = gpu0Y + (mobile ? 112 : 108);
+    const detailY = gpu1Y + (mobile ? 90 : 88);
+    const zoomY = detailY + (mobile ? 202 : 72);
+    const H = zoomY + (mobile ? 224 : 180);
+    const colors = [t.accent, t.runtime, t.kv, t.other];
+    const labels = ["FP8 model weights", "Runtime + activations", "KV cache pool", "Outside vLLM budget"];
+    const values = [WEIGHTS, v.runtime, v.kv, v.headroom];
+    const diskX = 4, hostX = mobile ? 4 : 642, topW = mobile ? W - 8 : 554;
+    const panel = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${t.bg}" stroke="${t.border}" />`;
+    let body = panel(diskX, diskY, topW, diskH);
+    body += txt(diskX + 16, diskY + 30, "Tier 1 · Container disk", mobile ? 17 : 20, t.text, 700);
+    body += txt(diskX + 16, diskY + 52, "200 GB local overlay · downloaded from Hugging Face", 13, t.muted);
+    diskLines.forEach((l, i) => {
+      body += txt(diskX + 16, diskY + 84 + i * 55, l.a, 14, t.text);
+      body += txt(diskX + 16, diskY + 104 + i * 55, l.b, 12, t.muted, 400, "start", i !== 0);
+    });
+    body += `<line x1="${diskX + 16}" x2="${diskX + topW - 16}" y1="${diskY + 236}" y2="${diskY + 236}" stroke="${t.border}" stroke-dasharray="4 4" />`;
+    body += txt(diskX + 16, diskY + 260, "Persistent network volume · /workspace", 15, t.text, 600);
+    body += txt(diskX + 16, diskY + 284, "/workspace/h100-results/vllm", 12, t.muted, 400, "start", true);
+    body += txt(diskX + 16, diskY + 307, "Results and checkpoints saved here survive", 13, t.muted);
+    body += txt(diskX + 16, diskY + 327, mobile ? "after the container stops" : "after the container stops; fallback copy of weights", 13, t.muted);
+    body += panel(hostX, hostY, topW, hostH);
+    body += txt(hostX + 16, hostY + 30, "Tier 2 · Host CPU RAM", mobile ? 17 : 20, t.text, 700);
+    body += txt(hostX + 16, hostY + 52, "Architecture only · host RAM usage was not logged", 13, t.muted);
+    hostLines.forEach((l, i) => {
+      body += txt(hostX + 16, hostY + 84 + i * 55, l.a, 14, t.text);
+      const line = mobile && i === 2 ? (v.sharing ? "Both users point to shared block P4" : "User 2 points to its own block P12") : l.b;
+      body += txt(hostX + 16, hostY + 103 + i * 55, line, 12, t.muted);
+    });
+    if (mobile) {
+      body += `<line x1="34" x2="34" y1="${diskY + diskH}" y2="${hostY - 3}" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arch-arrow)" />`;
+      body += txt(48, diskY + diskH + 27, "Startup load: disk → host process", 13, t.text);
+      body += txt(48, diskY + diskH + 46, "Weight shards and tokenizer files", 12, t.muted);
+      body += `<line x1="34" x2="34" y1="${hostY + hostH}" y2="${gy - 3}" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arch-arrow)" />`;
+      body += txt(48, hostY + hostH + 25, "PCIe → GPU workers", 13, t.text);
+      body += txt(48, hostY + hostH + 44, "Weights at startup; token IDs + block IDs", 12, t.muted);
+    } else {
+      body += `<line x1="558" x2="638" y1="174" y2="174" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arch-arrow)" />`;
+      body += txt(598, 157, "read", 12, t.muted, 400, "middle");
+      body += `<path d="M 300 ${diskY + diskH} V ${gy - 3}" fill="none" stroke="${t.muted}" stroke-width="1.6" marker-end="url(#arch-arrow)" />`;
+      body += txt(316, diskY + diskH + 29, "Startup load (16.7–16.9 s recorded) → GPU VRAM", 15, t.text);
+      body += txt(316, diskY + diskH + 50, "Loads one half of the model onto each GPU", 12, t.muted);
+      body += `<path d="M 700 ${hostY + hostH} V ${gy - 3}" fill="none" stroke="${t.muted}" stroke-width="1.6" marker-end="url(#arch-arrow)" />`;
+      body += txt(716, hostY + hostH + 29, "PCIe / token IDs + block IDs → GPU Workers", 15, t.text);
+      body += txt(716, hostY + hostH + 50, "Every scheduling step; generated tokens return to CPU", 12, t.muted);
+    }
+    body += panel(4, gy, W - 8, H - gy - 4);
+    body += txt(gx, gy + 31, "Tier 3 · GPU HBM3 VRAM", mobile ? 17 : 20, t.text, 700);
+    body += txt(gx, gy + 53, mobile ? "2 × H100 80 GB · tensor parallel (TP=2)" : "2 × NVIDIA H100 80GB HBM3 · 81,559 MiB reported per GPU · tensor parallel (TP=2) · " + v.name, mobile ? 12 : 13, t.muted);
+    if (mobile) {
+      labels.forEach((l, i) => {
+        body += `<rect x="${gx}" y="${gy + 68 + i * 23}" width="12" height="12" fill="${colors[i]}" fill-opacity="${i === 3 ? 0.45 : 1}" />`;
+        body += txt(gx + 20, gy + 79 + i * 23, l, 13, t.text);
+        body += txt(W - gx, gy + 79 + i * 23, n(values[i], 2) + " GiB", 13, t.text, 400, "end");
+      });
+    } else {
+      labels.forEach((l, i) => {
+        body += `<rect x="${gx + i * 287}" y="${gy + 72}" width="13" height="13" fill="${colors[i]}" fill-opacity="${i === 3 ? 0.45 : 1}" />`;
+        body += txt(gx + 21 + i * 287, gy + 83, l + " · " + n(values[i], 2) + " GiB", 14, t.text);
+      });
+    }
+    [gpu0Y, gpu1Y].forEach((y, i) => {
+      body += txt(gx, y, "GPU " + i + " · shard " + (i + 1) + " of 2", 15, t.text, 600);
+      body += txt(W - gx, y, "Budget " + n(v.budget, 2) + " GiB (" + v.util + ")", 13, t.muted, 400, "end");
+      body += memoryBar(v, gx, y + 12, gw, mobile ? 42 : 52, "arch", t);
+    });
+    body += `<line x1="${gx + 30}" x2="${W - gx - 30}" y1="${gpu0Y + 80}" y2="${gpu0Y + 80}" stroke="${t.strong}" stroke-width="1.3" marker-start="url(#arch-arrow)" marker-end="url(#arch-arrow)" />`;
+    body += `<rect x="${W / 2 - (mobile ? 125 : 190)}" y="${gpu0Y + 68}" width="${mobile ? 250 : 380}" height="23" fill="${t.bg}" />`;
+    body += txt(W / 2, gpu0Y + 84, mobile ? "NVLink · each layer combines results" : "NVLink · GPUs combine partial results in every layer", 12, t.muted, 400, "middle");
+    if (v.util === "0.95") {
+      body += txt(gx, detailY, mobile ? "Striped: +" + n(v.kv - configView("A").kv, 2) + " GiB KV at 0.95" : "Striped end of the KV bar: +" + n(v.kv - configView("A").kv, 2) + " GiB per GPU recovered by moving from 0.90 to 0.95", mobile ? 13 : 14, t.text);
+    } else {
+      body += txt(gx, detailY, mobile ? "Raise to 0.95 to free more room for KV" : "Raising the budget to 0.95 moves 3.91 GiB per GPU into the KV cache", mobile ? 13 : 14, t.text);
+    }
+    if (mobile) {
+      body += txt(gx, detailY + 29, "Runtime includes 1.73 GiB for activations.", 12, t.muted);
+      body += txt(gx, detailY + 49, "Each bar spans the full reported GPU memory.", 12, t.muted);
+      body += txt(gx, detailY + 79, "KV pool: " + n(v.blocks) + " blocks × 64 tokens", 13, t.text);
+      body += txt(gx, detailY + 101, "Per token: " + (320 * v.bytes / 2) + " KiB total", 13, t.text);
+      body += txt(gx, detailY + 123, n(320 * v.bytes / 4) + " KiB on each GPU", 13, t.text);
+      body += txt(gx, detailY + 145, v.capacityEstimated ? "BF16 / FP16 at 0.95 is estimated" : "Capacity from the vLLM startup logs", 12, t.muted);
+    }
+    body += `<line x1="${gx}" x2="${W - gx}" y1="${zoomY - 46}" y2="${zoomY - 46}" stroke="${t.border}" />`;
+    body += txt(gx, zoomY - 18, mobile ? "Inside the KV pool" : "Inside the KV pool · " + v.precName + " · " + n(v.tokens) + " tokens · " + n(v.blocks) + " blocks of 64", mobile ? 14 : 16, t.text, 600);
+    body += kvTiles(v, gx, zoomY, gw, mobile ? 36 : 44, t);
+    if (mobile) {
+      body += txt(gx, zoomY + 57, v.precName + " · " + n(v.tokens) + " tokens", 12, t.muted);
+      body += txt(gx, zoomY + 77, "Each tile = 8,192 tokens (128 blocks).", 12, t.muted);
+      body += txt(gx, zoomY + 97, "Solid = needed by selected requests", 12, t.muted);
+      body += txt(gx, zoomY + 117, "Light = remaining capacity.", 12, t.muted);
+      body += txt(gx, zoomY + 143, "Needed: " + n(v.needed) + " tokens (" + n(v.ratio * 100, 1) + "%)", 13, t.text);
+      body += txt(gx, zoomY + 163, v.ratio > 1 ? "Demand exceeds the pool: preemption" : "Calculated demand at full output length", 12, t.muted);
+      body += txt(gx, zoomY + 191, "Tokens return to CPU; results → /workspace.", 12, t.muted);
+    } else {
+      body += txt(gx, zoomY + 68, "Each tile = 8,192 tokens (128 blocks of 64). Solid = calculated demand for the selected requests; light = unused. Same physical scale for every setting.", 13, t.muted);
+      body += txt(gx, zoomY + 94, "c=" + v.c + " needs " + n(v.needed) + " tokens · " + n(v.ratio * 100, 1) + "% of capacity" + (v.ratio > 1 ? " · exceeds the pool, so vLLM must preempt or queue requests" : " · fits within the pool"), 14, t.text);
+      body += `<line x1="${gx}" x2="${W - gx}" y1="${zoomY + 113}" y2="${zoomY + 113}" stroke="${t.border}" />`;
+      body += txt(gx, zoomY + 139, "Return path: GPU → generated token IDs → host CPU → user. The benchmark client writes its results and checkpoints to the persistent /workspace volume.", 13, t.muted);
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Data flow from container disk and host CPU RAM to two H100 GPUs, ${esc(v.name)}">${defs("arch", t)}${body}</svg>`;
+  }
+
+  function renderPrefix(v, width) {
+    const t = theme();
+    const mobile = width < 700;
+    const W = mobile ? 360 : 1200;
+    const pw = mobile ? 352 : 588;
+    const ph = 530;
+    const H = mobile ? ph * 2 + 16 : ph;
+    const c = v.c;
+    const max = c * (2048 + 640);
+    let body = "";
+    [false, true].forEach((on, idx) => {
+      const ox = mobile ? 4 : 4 + idx * 604;
+      const oy = mobile ? idx * (ph + 16) : 0;
+      const selected = (v.prefix === "on") === on;
+      const left = 14;
+      const tableW = mobile ? 104 : 180;
+      const memX = mobile ? 154 : 246;
+      const memW = pw - memX - 14;
+      const prefixW = memW * 2048 / 2688;
+      const storedPrefix = on ? 2048 : c * 2048;
+      const privateTokens = c * 640;
+      const total = storedPrefix + privateTokens;
+      const barW = pw - 28;
+      body += `<g transform="translate(${ox},${oy})">`;
+      body += `<rect x="0.5" y="0.5" width="${pw - 1}" height="${ph - 2}" rx="10" fill="${t.bg}" stroke="${selected ? t.strong : t.border}" stroke-width="${selected ? 2 : 1}" />`;
+      body += txt(14, 30, "Prefix caching " + (on ? "ON" : "OFF") + (selected ? " · selected" : ""), mobile ? 16 : 19, t.text, 700);
+      body += txt(14, 52, on ? "All users point to one stored prefix" : "Every user stores its own copy of the prefix", 13, t.muted);
+      body += txt(left, 84, mobile ? "CPU tables" : "CPU · block tables", 12, t.muted);
+      body += txt(memX, 84, mobile ? "GPU · KV blocks" : "GPU · physical KV blocks", 12, t.muted);
+      [1, 2, c].forEach((u, j) => {
+        const y = 98 + j * 88;
+        const start = on ? 4 : 4 + j * 100;
+        const privateId = on ? 100 + j * 10 : start + 32;
+        body += `<rect x="${left}" y="${y}" width="${tableW}" height="66" rx="4" fill="${t.bg}" stroke="${t.border}" />`;
+        body += txt(left + 9, y + 20, "User " + u, 13, t.text, 600);
+        body += txt(left + 9, y + 39, "L0 → P" + start, 12, t.muted);
+        body += txt(left + 9, y + 56, "L32 → P" + privateId, 12, t.muted);
+      });
+      if (!on) {
+        [0, 1, 2].forEach((j) => {
+          const y = 98 + j * 88;
+          body += `<line x1="${left + tableW}" x2="${memX - 3}" y1="${y + 33}" y2="${y + 33}" stroke="${t.muted}" stroke-width="1.3" marker-end="url(#prefix-arrow)" />`;
+          body += `<rect x="${memX}" y="${y}" width="${prefixW - 2}" height="66" fill="${t.accent}" fill-opacity="0.8" />`;
+          body += `<rect x="${memX + prefixW}" y="${y}" width="${memW - prefixW}" height="66" fill="${t.kv}" fill-opacity="0.8" />`;
+        });
+      } else {
+        body += `<rect x="${memX + 8}" y="98" width="${memW - 8}" height="104" fill="${t.accent}" fill-opacity="0.8" />`;
+        [0, 1, 2].forEach((j) => {
+          body += `<path d="M ${left + tableW} ${131 + j * 88} C ${left + tableW + 22} ${131 + j * 88}, ${memX - 12} ${122 + j * 27}, ${memX + 5} ${122 + j * 27}" fill="none" stroke="${t.muted}" stroke-width="1.3" marker-end="url(#prefix-arrow)" />`;
+        });
+        [1, 2, c].forEach((u, j) => {
+          body += txt(memX + 8, 231 + j * 38, "User " + u, 12, t.muted);
+          body += `<rect x="${memX + (mobile ? 60 : 66)}" y="${218 + j * 38}" width="${memW - (mobile ? 60 : 66)}" height="22" fill="${t.kv}" fill-opacity="0.8" />`;
+        });
+        body += txt(memX + 8, 340, mobile ? "Private suffix + output" : "Separate private suffix + output", 12, t.muted);
+      }
+      body += txt(14, 377, "Prefix stored: " + n(storedPrefix) + " tokens (" + n(storedPrefix / 64) + " blocks)", 13, t.text);
+      body += `<rect x="14" y="390" width="${barW}" height="28" fill="${t.subtle}" stroke="${t.border}" />`;
+      body += `<rect x="14" y="390" width="${barW * storedPrefix / max}" height="28" fill="${t.accent}" />`;
+      body += `<rect x="${14 + barW * storedPrefix / max}" y="390" width="${barW * privateTokens / max}" height="28" fill="${t.kv}" />`;
+      body += txt(14, 441, "Total with private tokens: " + n(total) + " tokens", 13, t.text);
+      body += txt(14, 464, n(gib(total, v.bytes), 2) + " GiB per GPU with " + v.precName + " KV", 13, t.muted);
+      body += txt(14, 490, "New prompt tokens per " + (on ? "reusing user: 128 of 2,176" : "user: all 2,176"), 13, t.muted);
+      body += txt(14, 513, c + " users · full 512-token output · identical scale", 12, t.muted);
+      body += `</g>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="PagedAttention prefix caching off and on for ${c} requests">${defs("prefix", t)}${body}</svg>`;
+  }
+
+  function renderComparison(v, kind, width) {
+    const t = theme();
+    const W = width < 480 ? 340 : 580;
+    const views = ["A", "B", "C", "E"].map((id) => configView(id));
+    const rowH = 72;
+    const H = kind === "weights" ? 180 : 4 * rowH + 8;
+    const maxTokens = configView("C").tokens;
+    const bf16Gpu = 145e9 / 1024 ** 3 / 2;
+    let body = "";
+    if (kind !== "weights") {
+      views.forEach((x, i) => {
+        const y = 18 + i * rowH;
+        body += txt(0, y, x.id + " · " + (x.precision === "fp8" ? "FP8" : "BF16") + " · " + x.util + (W < 480 ? "" : " · prefix " + x.prefix.toUpperCase()) + (x.id === v.id ? " (selected)" : ""), 14, t.text, x.id === v.id ? 700 : 400);
+        if (kind === "memory") {
+          body += txt(W, y, n(x.kv, 2) + " GiB KV", 13, t.muted, 400, "end");
+          body += memoryBar(x, 0, y + 12, W, 30, "cmp-" + kind, t);
+        } else {
+          body += txt(W, y, n(x.tokens) + " tokens", 13, t.muted, 400, "end");
+          body += `<rect x="0" y="${y + 12}" width="${W}" height="30" fill="${t.subtle}" />`;
+          body += `<rect x="0" y="${y + 12}" width="${W * x.tokens / maxTokens}" height="30" fill="${x.id === v.id ? t.accent : t.other}" />`;
+        }
+      });
+    } else {
+      [
+        { label: "BF16 weights · estimate", value: bf16Gpu, display: n(bf16Gpu, 1) + " GiB/GPU", color: t.other },
+        { label: "FP8 weights · measured", value: WEIGHTS, display: n(WEIGHTS, 2) + " GiB/GPU", color: t.accent },
+      ].forEach((x, i) => {
+        body += txt(0, 18 + i * 72, x.label, 14, t.text);
+        body += txt(W, 18 + i * 72, x.display, 13, t.muted, 400, "end");
+        body += `<rect x="0" y="${30 + i * 72}" width="${W}" height="32" fill="none" stroke="${t.border}" />`;
+        body += `<rect x="0" y="${30 + i * 72}" width="${W * x.value / TOTAL}" height="32" fill="${x.color}" />`;
+        body += `<line x1="${W * 0.9}" x2="${W * 0.9}" y1="${26 + i * 72}" y2="${66 + i * 72}" stroke="${t.muted}" stroke-dasharray="3 3" />`;
+      });
+      body += txt(0, 166, "Full width = one H100. Dashed line = 90% of its memory.", 12, t.muted);
+    }
+    const label = kind === "memory" ? "GPU memory comparison across configs" : kind === "tokens" ? "KV token capacity comparison" : "Estimated BF16 weights versus measured FP8 weights";
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${defs("cmp-" + kind, t)}${body}</svg>`;
+  }
+
+  function controlGroup(name, options, value, onChange) {
+    const wrap = document.createElement("div");
+    wrap.className = "control";
+    const lab = document.createElement("label");
+    lab.textContent = name;
+    wrap.appendChild(lab);
+    const seg = document.createElement("div");
+    seg.className = "seg";
+    seg.setAttribute("role", "group");
+    seg.setAttribute("aria-label", name);
+    options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = opt.label;
+      btn.dataset.control = opt.key;
+      btn.dataset.value = opt.value;
+      btn.setAttribute("aria-pressed", String(opt.value === value));
+      btn.addEventListener("click", () => onChange(opt.value));
+      seg.appendChild(btn);
+    });
+    wrap.appendChild(seg);
+    return wrap;
+  }
+
+  function fillControls(root, includeExtra) {
+    root.innerHTML = "";
+    root.appendChild(controlGroup("KV cache precision", [
+      { key: "precision", value: "bf16", label: "BF16 / FP16 (2 bytes)" },
+      { key: "precision", value: "fp8", label: "FP8 (1 byte)" },
+    ], state.precision, (x) => { state.precision = x; render(); }));
+    root.appendChild(controlGroup("GPU memory utilization", [
+      { key: "util", value: "0.90", label: "0.90" },
+      { key: "util", value: "0.95", label: "0.95" },
+    ], state.util, (x) => { state.util = x; render(); }));
+    root.appendChild(controlGroup("Prefix caching", [
+      { key: "prefix", value: "off", label: "OFF" },
+      { key: "prefix", value: "on", label: "ON" },
+    ], state.prefix, (x) => { state.prefix = x; if (x === "on") state.workload = "shared"; render(); }));
+    if (includeExtra) {
+      root.appendChild(controlGroup("Concurrent requests (c)", [
+        { key: "conc", value: "32", label: "32" },
+        { key: "conc", value: "64", label: "64" },
+        { key: "conc", value: "96", label: "96" },
+        { key: "conc", value: "128", label: "128" },
+      ], state.conc, (x) => { state.conc = x; render(); }));
+      root.appendChild(controlGroup("Workload", [
+        { key: "workload", value: "unique", label: "Unique prompts (Exp 2)" },
+        { key: "workload", value: "shared", label: "Shared prefix (Exp 4)" },
+      ], state.workload, (x) => { state.workload = x; render(); }));
+    }
+  }
+
+  function table(el, headers, rows, aligns) {
+    let html = "<thead><tr>" + headers.map((h, i) => `<th class="${aligns && aligns[i] === "end" ? "num" : ""}">${h}</th>`).join("") + "</tr></thead><tbody>";
+    rows.forEach((row) => {
+      const emph = row._emph ? ' class="emph"' : "";
+      const cells = row.cells || row;
+      html += "<tr" + emph + ">" + cells.map((cell, i) => {
+        const cls = aligns && aligns[i] === "end" ? "num" : "";
+        if (cell && typeof cell === "object") return `<td class="${cls} ${cell.tone ? "tone-" + cell.tone : ""}">${esc(cell.text)}</td>`;
+        return `<td class="${cls}">${esc(cell)}</td>`;
+      }).join("") + "</tr>";
+    });
+    html += "</tbody>";
+    el.innerHTML = html;
+  }
+
+  function widthOf(id) {
+    const el = document.getElementById(id);
+    return el ? el.getBoundingClientRect().width || 1200 : 1200;
+  }
+
+  function render() {
+    const v = current();
+    const A = configView("A");
+    const B = configView("B");
+    const C = configView("C");
+    const E = configView("E", 128, "shared");
+    const A4 = configView("A", 128, "shared");
+    const c = v.c;
+
+    fillControls(document.getElementById("runtime-controls"), false);
+    fillControls(document.getElementById("explorer-controls"), true);
+
+    const cfgRoot = document.getElementById("config-buttons");
+    cfgRoot.innerHTML = "";
+    CONFIGS.forEach((x) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Config " + x.id;
+      btn.dataset.config = x.id;
+      if (v.id === x.id) btn.classList.add("active");
+      btn.addEventListener("click", () => {
+        state.precision = x.precision;
+        state.util = x.util;
+        state.prefix = x.prefix;
+        state.workload = (x.id === "D" || x.id === "E") ? "shared" : (x.id === "A" ? state.workload : "unique");
+        render();
+      });
+      cfgRoot.appendChild(btn);
+    });
+
+    document.getElementById("now-showing").textContent =
+      "Now showing: " + v.name + " · " + v.precName + " KV cache · GPU memory utilization " + v.util + " · prefix caching " + (v.prefix === "on" ? "ON" : "OFF") + ". The page starts with Config A, the baseline; changing any setting here or in the explorer below updates this diagram and the storage table.";
+
+    document.getElementById("runtime-svg").innerHTML = renderRuntime(v, widthOf("runtime-svg"));
+    document.getElementById("arch-svg").innerHTML = renderArch(v, widthOf("arch-svg"));
+    document.getElementById("prefix-svg").innerHTML = renderPrefix(v, widthOf("prefix-svg"));
+    document.getElementById("cmp-tokens").innerHTML = renderComparison(v, "tokens", widthOf("cmp-tokens"));
+    document.getElementById("cmp-memory").innerHTML = renderComparison(v, "memory", widthOf("cmp-memory"));
+    document.getElementById("cmp-weights").innerHTML = renderComparison(v, "weights", widthOf("cmp-weights"));
+
+    table(document.getElementById("storage-table"),
+      ["Artifact", "Primary location", "Persistence", "Data transfers"],
+      [
+        ["Model weights", "GPU 0 and GPU 1 HBM3; 35.16 GiB per GPU. Original files remain on container disk.", "Unchanged until the server stops", "PCIe once at startup. Weights stay on their GPU during inference."],
+        ["KV cache tensors", "Physical blocks in both GPUs' HBM3; " + n(v.kv, 2) + " GiB per GPU (" + (v.precision === "fp8" ? "FP8" : "BF16 / FP16") + ").", v.prefix === "on" ? "Kept across decode steps. Cached prefix blocks can remain for later requests until evicted." : "Kept across decode steps. Blocks are freed when the request finishes or is preempted.", "Stays on the GPUs in this setup. No CPU swap or offload was configured."],
+        ["Prompt & output token IDs", "Host CPU RAM in the API server and EngineCore; the current batch is also copied to the GPUs.", "For the duration of the request", "PCIe in both directions: input IDs to the GPUs, generated IDs back to the CPU."],
+        ["Intermediate activations", "GPU 0 and GPU 1 HBM3; 1.73 GiB per GPU kept for transient activations.", "Current forward pass only; replaced every step", "NVLink AllReduce combines partial results between GPU 0 and GPU 1."],
+        ["Block tables & prefix index", "Host CPU RAM. GPU workers receive the block IDs needed for each batch.", "Block tables last while a request is active; prefix index entries last until cached blocks are evicted.", v.prefix === "on" ? "Small block IDs go to the GPUs over PCIe. Prefix hash lookups stay on the CPU." : "Small block IDs go to the GPUs over PCIe. Prefix lookup is currently off."],
+        ["Waiting requests queue", "Host CPU RAM, managed by EngineCore.", "Until the scheduler admits the request", "No GPU transfer while waiting."],
+      ]);
+
+    document.getElementById("match-note").textContent = v.id
+      ? "Matched to " + v.name + ". " + (state.workload === "unique" ? "Exp 2 sends each user a different 2,048-token prompt and generates 512 tokens." : "Exp 4 sends each user the same 2,048-token prefix, 128 unique input tokens, and generates 512 tokens.")
+      : "This combination was not benchmarked. Its capacity and usage are calculated estimates.";
+
+    let status = "Not measured · calculated to " + (v.ratio > 1 ? "exceed capacity" : "fit");
+    let tone;
+    if (v.measured) {
+      status = v.measured[1] > 0 ? n(v.measured[1]) + " preemptions · KV reached 100%" : "No preemptions";
+      tone = v.measured[1] > 0 ? "warning" : "success";
+    } else if (v.ratio > 1) {
+      tone = "warning";
+    }
+
+    table(document.getElementById("readout-table"),
+      ["Measure", "Current selection", "Basis"],
+      [
+        ["KV pool per GPU", n(v.kv, 2) + " GiB", n(v.blocks) + " blocks × 64 tokens"],
+        ["KV token capacity", n(v.tokens), v.capacityEstimated ? "Estimated; BF16 at 0.95 was not run" : v.id ? "Logged at startup" : "Based on the matching pool size that was logged"],
+        ["Full 8,192-token requests", n(v.tokens / CONTEXT, 2), "KV token capacity ÷ 8,192, assuming no shared tokens"],
+        ["KV tokens needed by " + c + " users", n(v.needed), v.sharing ? "One shared prefix + private suffix and output for each user" : "Every user stores its complete input and output"],
+        ["Calculated KV demand", n(v.ratio * 100, 1) + "%", "If all " + c + " users reach their full output length together"],
+        ["Measured peak KV", v.measured ? n(v.measured[0], 1) + "%" : "Not measured", v.measured ? "Config " + v.id + ", Exp " + v.exp + ", c=" + c : "No matching 512-output-token run"],
+        ["Preemptions", { text: status, tone: tone }, v.measured ? "Measured during the run" : "Estimate only"],
+        ["KV data for these tokens", n(gib(v.needed, v.bytes), 2) + " GiB/GPU", "Each GPU holds 4 of the model's 8 KV heads"],
+      ],
+      ["start", "end", "start"]);
+
+    const dRun = v.id === "D" && state.workload === "shared" && c === 32 ? RUNS["D3-32"] : undefined;
+    const dNote = document.getElementById("d-run-note");
+    if (dRun) {
+      dNote.hidden = false;
+      dNote.textContent = "Config D was measured only in Exp 3, which generated 64 output tokens. At c=32 it peaked at " + n(dRun[0], 1) + "% KV with " + dRun[1] + " preemptions. The calculated demand above assumes 512 output tokens.";
+    } else dNote.hidden = true;
+    document.getElementById("unique-prefix-note").hidden = !(state.workload === "unique" && state.prefix === "on");
+
+    document.getElementById("serve-command").textContent =
+      "vllm serve /root/models/qwen72b-fp8 --tensor-parallel-size 2 --max-model-len 8192 --max-num-seqs 256 --kv-cache-dtype " +
+      (state.precision === "fp8" ? "fp8" : "auto") + " --gpu-memory-utilization " + state.util + " " +
+      (state.prefix === "on" ? "--enable-prefix-caching" : "--no-enable-prefix-caching") + " --enable-chunked-prefill";
+
+    table(document.getElementById("gpu-detail-table"),
+      ["Component", "GiB per GPU"],
+      [
+        ["FP8 model weights (logged)", n(WEIGHTS, 2)],
+        ["Kept for transient activations (logged)", n(TRANSIENT, 2)],
+        ["Rest of the budget: runtime overhead (derived)", n(v.runtime - TRANSIENT, 2)],
+        ["KV cache pool", n(v.kv, 2)],
+        ["vLLM budget", n(v.budget, 2)],
+        ["Outside the logged budget (derived)", n(v.headroom, 2)],
+        ["Total reported GPU memory", n(TOTAL, 2)],
+      ],
+      ["start", "end"]);
+
+    table(document.getElementById("savings-table"),
+      ["Config", "KV GiB/GPU", "KV tokens", "KV KiB/token", "Exp 2 peak, c=128", "Preemptions"],
+      [A, B, C, E].map((x) => {
+        const r = x.id ? RUNS[x.id + "2-128"] : undefined;
+        return [x.name, n(x.kv, 2), n(x.tokens), n(320 * x.bytes / 2), r ? n(r[0], 1) + "%" : "Not run", r ? n(r[1]) : "Not run"];
+      }),
+      ["start", "end", "end", "end", "end", "end"]);
+
+    document.getElementById("weights-disk-note").textContent =
+      "The FP8 checkpoint took " + n(DISK_BYTES / 1e9, 2) + " GB on disk. In GPU memory, vLLM loaded " + n(WEIGHTS, 2) + " GiB per GPU, " + n(WEIGHTS * 2, 2) + " GiB (" + n(WEIGHTS * 2 * 1024 ** 3 / 1e9, 2) + " GB) across both. Most linear-layer weights are FP8; embeddings, normalization and the output head retain higher precision.";
+
+    table(document.getElementById("util-table"),
+      ["Change from 0.90 to 0.95, FP8 KV", "0.90", "0.95", "Difference"],
+      [
+        ["Logged vLLM budget, GiB/GPU", n(B.budget, 2), n(C.budget, 2), "+" + n(C.budget - B.budget, 2)],
+        ["KV pool, GiB/GPU", n(B.kv, 2), n(C.kv, 2), "+" + n(C.kv - B.kv, 2)],
+        ["KV blocks", n(B.blocks), n(C.blocks), "+" + n(C.blocks - B.blocks)],
+        ["KV tokens", n(B.tokens), n(C.tokens), "+" + n(C.tokens - B.tokens)],
+        ["Capacity relative to Config A", n(B.tokens / A.tokens, 2) + "×", n(C.tokens / A.tokens, 2) + "×", "+" + n((C.tokens / B.tokens - 1) * 100, 1) + "% over B"],
+        ["Exp 2 peak KV at c=128", "76.6%", "68.4%", "−8.2 percentage points"],
+      ],
+      ["start", "end", "end", "end"]);
+
+    document.getElementById("prefix-intro").textContent =
+      "Saving 4 reuses work when users start with the same text, such as a system prompt or a shared document. vLLM divides KV memory into blocks of 64 tokens. Diagram block IDs are illustrative; the totals follow the selected concurrency of " + c + ".";
+
+    table(document.getElementById("prefix-table"),
+      ["Shared-prefix workload", "Prefix OFF", "Prefix ON"],
+      [
+        ["Prefix tokens stored for " + c + " users", n(c * 2048), n(2048)],
+        ["Private tokens: (128 suffix + 512 output) × users", n(c * 640), n(c * 640)],
+        ["Total KV tokens", n(c * 2688), n(2048 + c * 640)],
+        ["Prompt tokens processed per later user", "2,176", "128"],
+        ["Measured peak KV, c=128, Exp 4", RUNS["A4-128"][0].toFixed(1) + "% (A)", RUNS["E4-128"][0].toFixed(1) + "% (E)"],
+        ["Measured preemptions, c=128, Exp 4", n(RUNS["A4-128"][1]) + " (A)", n(RUNS["E4-128"][1]) + " (E)"],
+        ["Measured average time to first token, c=128", n(LATENCY["A4-128"].ttft / 1000, 2) + " s (A)", n(LATENCY["E4-128"].ttft / 1000, 2) + " s (E)"],
+      ],
+      ["start", "end", "end"]);
+
+    const savedPrefix = 1 - 1 / c;
+    document.getElementById("prefix-bullets").innerHTML = [
+      "At the selected concurrency, sharing removes " + n(savedPrefix * 100, 1) + "% of the prefix storage. At 128 users, 262,144 prefix tokens become 2,048: a 99.2% reduction for the prefix alone.",
+      "Across the whole request, including private tokens, 128 users need " + n(E.needed) + " tokens instead of " + n(A4.needed) + ": " + n((1 - E.needed / A4.needed) * 100, 1) + "% fewer.",
+      "After the first request warms the cache, 2,048 of 2,176 prompt tokens (94.1%) are reused. Attention work does not scale perfectly linearly, so this is the share of prompt tokens, not an exact FLOP measurement.",
+      "Config D isolates this effect: with the same BF16 KV and 0.90 memory as A, prefix caching reduced Exp 3 peak KV at c=32 from 33.5% to 3.8% and time to first token from 2,720.3 ms to 412.0 ms.",
+      "The 13.77× time-to-first-token improvement from A to E combines FP8 KV, higher memory utilization and prefix caching. Exp 2 and Exp 4 differ in workload and in preemption counts.",
+    ].map((s) => "<li>" + esc(s) + "</li>").join("");
+
+    table(document.getElementById("configs-table"),
+      ["Config", "KV cache", "Memory setting", "Prefix caching", "KV tokens", "Max 8K concurrency"],
+      CONFIGS.map((x) => {
+        const d = configView(x.id);
+        return {
+          _emph: v.id === x.id,
+          cells: [x.id + " · " + x.note, x.precision === "fp8" ? "fp8" : "auto (BF16)", x.util, x.prefix === "on" ? "ON" : "OFF", n(d.tokens), n(d.tokens / CONTEXT, 2) + "×"],
+        };
+      }),
+      ["start", "start", "end", "start", "end", "end"]);
+
+    table(document.getElementById("peak-table"),
+      ["Measured peak KV", "c=32", "c=64", "c=96", "c=128"],
+      [
+        { label: "A · Exp 2, unique", id: "A", exp: 2 },
+        { label: "B · Exp 2, unique", id: "B", exp: 2 },
+        { label: "C · Exp 2, unique", id: "C", exp: 2 },
+        { label: "A · Exp 4, shared", id: "A", exp: 4 },
+        { label: "E · Exp 4, shared", id: "E", exp: 4 },
+      ].map((row) => [row.label].concat([32, 64, 96, 128].map((cc) => {
+        const r = RUNS[row.id + row.exp + "-" + cc];
+        if (!r) return "—";
+        return r[1] > 0 ? { text: n(r[0], 1) + "% · " + r[1] + " preemptions", tone: "warning" } : n(r[0], 1) + "%";
+      }))),
+      ["start", "end", "end", "end", "end"]);
+  }
+
+  function applyTheme(themeName) {
+    document.documentElement.setAttribute("data-theme", themeName);
+    document.getElementById("theme-toggle").textContent = themeName === "dark" ? "Light theme" : "Dark theme";
+  }
+  const stored = localStorage.getItem("vllm-theme");
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(stored || (systemDark ? "dark" : "light"));
+  document.getElementById("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    localStorage.setItem("vllm-theme", next);
+    applyTheme(next);
+    render();
+  });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+    if (!localStorage.getItem("vllm-theme")) {
+      applyTheme(e.matches ? "dark" : "light");
+      render();
+    }
+  });
+
+  window.addEventListener("resize", () => render());
+  render();
+})();
+</script>
+</body>
+</html>
