@@ -2,6 +2,8 @@
 
 This is the paid 2× H100 SXM run. Both engines served the same 72B FP8 checkpoint, tensor parallel size 2, and the same five experiments. Every figure below is copied from the structured summary JSON or from the two pod logs. The on-pod summary tables round some records to one decimal; where that rounding is used, the table is the source. Raw logs are not in this repo.
 
+A later 2 January 2027 vLLM-only run, Exp 6, is added after Exp 5. That run reused Config E and then added CPU KV-cache offloading. Its comparison tables call those two servers A and B. Those labels are not the Config A and Config B rows in the table below.
+
 The earlier 7B rehearsals that fixed the clocks, the load path, and the cache settings are in [rehearsal-experiments.md](rehearsal-experiments.md). Those are not 72B or H100 results.
 
 ## How to read the numbers
@@ -242,6 +244,160 @@ Mean absolute logprob drift on the tokens that still agreed was 0.00927 on Tenso
 
 Greedy exact-string match was 40.0% and 34.3%. The log defines token agreement as the identical greedy prefix, stopping at the first divergence. Once two greedy strings disagree on an early token, the rest of the string usually differs even when later probabilities stay close. The exact-match rate is therefore a harsh string check, not a second accuracy score. The NIAH, GSM8K, and logprob rows are the accuracy evidence.
 
+## Exp 6 — multi-turn chat and CPU KV-cache offloading
+
+This is a later vLLM-only run on 2 January 2027. It is not a repeat of Exp 1–5. The earlier Config A baseline was BF16 KV, 0.90 memory, prefix caching off. In this experiment the on-pod tables reuse the letters A and B for a different pair:
+
+- **A** is Config E GPU-only: FP8 KV, `--gpu-memory-utilization 0.95`, prefix caching on, chunked prefill on. Startup logged 36.56 GiB KV per GPU, 7,488 blocks, and 479,232 tokens.
+- **B** is that same Config E server plus native vLLM CPU KV-cache offloading: `--kv-offloading-backend native --kv-offloading-size 160`.
+
+A reader comparing this section with Exp 4 should treat A here as Config E, not as the earlier baseline.
+
+### What CPU KV offloading does
+
+The GPU KV pool is the fast working memory for live conversations. When that pool fills, a GPU-only server has to drop old blocks. The next turn of the same conversation then rebuilds those blocks with another prefill, which raises TTFT.
+
+CPU offloading copies KV blocks into a host RAM buffer. If a later turn needs a prefix that is no longer on the GPU, vLLM can copy those blocks back instead of recomputing them. The copy is slower than reading GPU memory, and faster than prefilling thousands of tokens again. Turn 1 has nothing useful to reload yet, so the two servers should look similar there. Turns 2–4 are where a host hit can skip a rebuild.
+
+The log does not record a separate “host hits” counter. It records **B cached tokens (device / host)** and the CPU↔GPU transfer volume and bandwidth.
+
+### Hardware, software, and clocks for this run
+
+Every figure in this section is copied from the 2 January 2027 pod log. That log is not in this repo.
+
+| Item | Value in the log |
+| --- | --- |
+| GPUs | 2× NVIDIA H100 80GB HBM3, 81559 MiB each, 0 MiB used at the start |
+| Driver | 595.112.13 |
+| Host CPUs | 224 (`nproc`) |
+| Host RAM | `free -g` total 1511 GiB; `/proc/meminfo` MemTotal 1584914124 kB (1511.49 GiB) |
+| Container RAM limit | `/sys/fs/cgroup/memory/memory.limit_in_bytes`: 430999998464; script line: effective RAM limit=401.4 GiB |
+| vLLM | 0.34.0 |
+| Model | `RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic`, download `--revision 4d9910ef` |
+| Tensor parallel / length / sequences | 2 / 8192 / 256 |
+| Download | `HF_XET_HIGH_PERFORMANCE=1`, 33.0 s, rc=0 |
+| Start / comparison | 09:25:26Z start marker; comparison printed at 09:51:45Z (`+1578s`) |
+
+The log does not name the cloud region, does not print the full 40-character revision, and does not print a dollar cost or an hourly rate.
+
+`HF_TOKEN` was set; the value was not printed.
+
+### Servers
+
+Config E GPU-only started with:
+
+```
+vllm serve /root/models/qwen72b-fp8 --served-model-name qwen72b --tensor-parallel-size 2 --max-model-len 8192 --max-num-seqs 256 --kv-cache-dtype fp8 --gpu-memory-utilization 0.95 --enable-prefix-caching --enable-chunked-prefill --port 8000
+```
+
+It was ready in 204.0 s. Both workers logged `Available KV cache memory: 38.34 GiB` and `7488 KV cache blocks (36.56 GiB)`. EngineCore logged `GPU KV cache size: 479,232 tokens, Maximum concurrency for 8,192 tokens per request: 58.50x`. Smoke TTFT was 49.697 ms, with 134 metric names.
+
+Config E + CPU offload added `--kv-offloading-backend native --kv-offloading-size 160`. The script printed `SAFE_OFFLOAD_GIB=160`. The server was ready in 198.0 s and logged the same 36.56 GiB / 479,232-token GPU pool. Workers created `OffloadingConnector` and `CPUOffloadingSpec`, and a shared mmap file of 171.80 GB. Smoke TTFT was 42.405 ms, with 151 metric names.
+
+36.56 GiB on each of two GPUs is 73.12 GiB if those two logged pools are added. The log itself prints 36.56 GiB per GPU and 479,232 tokens for the pair. 171.80 GB is the decimal size of a 160 GiB buffer.
+
+### Workload the log actually records
+
+Each server ran three regimes, four turns each. The same `seed_base` was used for A and B in a regime: 10000, 20000, and 30000. Each regime printed `no cache flush; distinct regime seeds isolate prefixes`.
+
+| Regime | Users | Concurrency | Seed base |
+| --- | --- | --- | --- |
+| R1_control_64u_c16 | 64 | 16 | 10000 |
+| R2_overflow_160u_c16 | 160 | 16 | 20000 |
+| R3_highload_180u_c32 | 180 | 32 | 30000 |
+
+The log does not print per-turn input lengths, output length, or the words “wave-scheduled”.
+
+Every turn line is `ok N/N`. Two servers × (64+160+180) users × 4 turns = 3,232 requests, all completed. `[LAST_STATE] exit_code=0; completed=6/6`. Each server started once and was stopped after its three regimes. The log records no restart.
+
+### How to read the turn lines
+
+Each turn line prints wall seconds, TTFT mean / p50 / p95 / p99 in milliseconds, TPOT mean, and output tok/s. The comparison tables then aggregate turns 2–4. Latency speedup is A/B. Throughput speedup is B/A.
+
+Turn 1 is the cold start of each conversation. Turns 2–4 reuse earlier tokens if the cache still holds them.
+
+### Turn 1 median TTFT
+
+The comparison table prints Turn 1 TTFT p50:
+
+| Regime | A p50 (ms) | B p50 (ms) |
+| --- | --- | --- |
+| R1 | 1940.67 | 1957.88 |
+| R2 | 1803.52 | 1781.14 |
+| R3 | 2024.52 | 2028.66 |
+
+Those three pairs sit close together. Offloading did not change the first-turn wait in any large way.
+
+### Per-turn results, Config E GPU-only (this run’s A)
+
+| Regime | Turn | ok | Wall (s) | TTFT mean / p50 / p95 / p99 (ms) | TPOT mean (ms) | Out tok/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | 1 | 64/64 | 26.21 | 1890.24 / 1940.67 / 3617.15 / 4108.82 | 36.59 | 312.58 |
+| R1 | 2 | 64/64 | 12.67 | 730.61 / 802.34 / 875.71 / 876.67 | 19.14 | 646.69 |
+| R1 | 3 | 64/64 | 12.81 | 698.71 / 835.16 / 930.79 / 931.34 | 19.66 | 639.46 |
+| R1 | 4 | 64/64 | 12.88 | 698.77 / 828.16 / 951.31 / 953.19 | 19.79 | 636.10 |
+| R2 | 1 | 160/160 | 67.49 | 1709.25 / 1803.52 / 2712.30 / 3829.97 | 39.59 | 303.47 |
+| R2 | 2 | 160/160 | 77.40 | 1908.18 / 2111.36 / 3032.56 / 4558.00 | 45.82 | 264.59 |
+| R2 | 3 | 160/160 | 79.80 | 1850.30 / 1772.91 / 3130.16 / 5280.49 | 48.18 | 256.63 |
+| R2 | 4 | 160/160 | 88.61 | 1961.93 / 2018.44 / 3212.06 / 5902.01 | 54.24 | 231.12 |
+| R3 | 1 | 180/180 | 63.25 | 2391.41 / 2024.52 / 6296.05 / 7733.92 | 68.00 | 364.27 |
+| R3 | 2 | 180/180 | 73.37 | 2578.46 / 2098.84 / 7097.11 / 9178.36 | 80.71 | 314.02 |
+| R3 | 3 | 180/180 | 77.88 | 2803.73 / 2063.57 / 8483.36 / 10610.27 | 85.22 | 295.86 |
+| R3 | 4 | 180/180 | 88.04 | 2969.03 / 2160.50 / 9295.97 / 12036.47 | 97.75 | 261.69 |
+
+On R1, later turns stayed near 800 ms median TTFT and about 640 output tok/s. On R2 and R3, later-turn TTFT and TPOT rose and output tok/s fell. That is the GPU-only overflow shape: later turns no longer found their earlier KV on the GPU.
+
+### Per-turn results, Config E + CPU offload (this run’s B)
+
+| Regime | Turn | ok | Wall (s) | TTFT mean / p50 / p95 / p99 (ms) | TPOT mean (ms) | Out tok/s |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | 1 | 64/64 | 26.07 | 1918.66 / 1957.88 / 3629.41 / 4141.48 | 36.06 | 314.24 |
+| R1 | 2 | 64/64 | 12.57 | 668.94 / 795.95 / 898.87 / 900.07 | 19.43 | 651.51 |
+| R1 | 3 | 64/64 | 12.78 | 687.88 / 835.32 / 908.54 / 909.69 | 19.70 | 640.95 |
+| R1 | 4 | 64/64 | 12.98 | 753.51 / 879.84 / 922.96 / 923.88 | 19.57 | 631.27 |
+| R2 | 1 | 160/160 | 67.61 | 1662.32 / 1781.14 / 2674.57 / 3829.26 | 40.06 | 302.92 |
+| R2 | 2 | 160/160 | 33.39 | 691.16 / 711.55 / 1016.06 / 1018.23 | 20.77 | 613.41 |
+| R2 | 3 | 160/160 | 32.99 | 703.60 / 757.45 / 1018.88 / 1021.26 | 20.37 | 620.81 |
+| R2 | 4 | 160/160 | 34.49 | 734.90 / 820.88 / 1077.24 / 1079.56 | 21.19 | 593.82 |
+| R3 | 1 | 180/180 | 63.29 | 2392.66 / 2028.66 / 6295.08 / 7736.42 | 68.05 | 364.01 |
+| R3 | 2 | 180/180 | 27.11 | 1326.41 / 1508.38 / 1909.71 / 1915.89 | 25.45 | 849.79 |
+| R3 | 3 | 180/180 | 27.08 | 1307.33 / 1668.37 / 1859.25 / 1883.87 | 25.48 | 850.75 |
+| R3 | 4 | 180/180 | 28.11 | 1380.58 / 1539.27 / 1946.62 / 1956.11 | 26.34 | 819.54 |
+
+On R1, B stayed close to A. On R2 and R3, later-turn wall time, TTFT, and TPOT dropped, and output tok/s rose.
+
+### Comparison tables from the log
+
+![Exp 6 later-turn TTFT, output throughput, and TPOT](assets/exp6_multiturn_offload.png)
+
+| Regime | Turns 2–4 TTFT p50 ms (A → B) | Speedup | p95 ms (A → B) | Speedup | p99 ms (A → B) | Speedup | Output tok/s (A → B) | Speedup | B cached tokens (device / host) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| R1_control_64u_c16 | 818.46 → 835.50 | 0.98x | 947.70 → 920.60 | 1.03x | 951.64 → 923.32 | 1.03x | 640.72 → 641.14 | 1.00x | 688128 / 0 |
+| R2_overflow_160u_c16 | 2037.14 → 762.53 | 2.67x | 3100.71 → 1052.99 | 2.94x | 5283.74 → 1078.08 | 4.90x | 249.94 → 609.13 | 2.44x | 0 / 1720320 |
+| R3_highload_180u_c32 | 2124.95 → 1508.44 | 1.41x | 8409.33 → 1908.42 | 4.41x | 10927.34 → 1949.23 | 5.61x | 288.86 → 839.77 | 2.91x | 0 / 1935360 |
+
+| Regime | Turn 1 TTFT p50 ms (A → B) | Turns 2–4 TPOT p50 ms (A → B) | Total tok/s (A → B) | Speedup | B CPU→GPU | B GPU→CPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1_control_64u_c16 | 1940.67 → 1957.88 | 18.75 → 18.57 | 21143.68 → 21157.50 | 1.00x | 0.00 GiB @ - GB/s | 45.00 GiB @ 28.57 GB/s |
+| R2_overflow_160u_c16 | 1803.52 → 1781.14 | 49.83 → 20.73 | 8248.13 → 20101.29 | 2.44x | 262.50 GiB @ 28.71 GB/s | 112.50 GiB @ 28.28 GB/s |
+| R3_highload_180u_c32 | 2024.52 → 2028.66 | 88.97 → 24.15 | 9532.27 → 27712.51 | 2.91x | 295.31 GiB @ 28.46 GB/s | 126.56 GiB @ 28.08 GB/s |
+
+![Exp 6 cached tokens and CPU–GPU transfer](assets/exp6_multiturn_cache_transfer.png)
+
+R1 is the control. B cached 688128 tokens on the device and 0 on the host. It still wrote 45.00 GiB GPU→CPU at 28.57 GB/s, and reloaded 0.00 GiB. Turns 2–4 TTFT p50 went 818.46 → 835.50 ms (0.98x) and output tok/s 640.72 → 641.14 (1.00x). When the GPU pool still held the conversation, offloading did not buy throughput.
+
+R2 is the overflow regime. A’s later-turn median TTFT was 2037.14 ms and output 249.94 tok/s. B’s later-turn median TTFT was 762.53 ms (2.67x) and output 609.13 tok/s (2.44x). B cached 0 device tokens and 1720320 host tokens, and moved 262.50 GiB CPU→GPU at 28.71 GB/s plus 112.50 GiB GPU→CPU at 28.28 GB/s. Turns 2–4 TPOT p50 went 49.83 → 20.73 ms. Total tok/s went 8248.13 → 20101.29 (2.44x).
+
+R3 is the high-load regime. Later-turn median TTFT went 2124.95 → 1508.44 ms (1.41x). The tail moved more: p95 8409.33 → 1908.42 ms (4.41x) and p99 10927.34 → 1949.23 ms (5.61x). Output tok/s went 288.86 → 839.77 (2.91x). B cached 0 / 1935360 device / host tokens and moved 295.31 GiB CPU→GPU at 28.46 GB/s plus 126.56 GiB GPU→CPU at 28.08 GB/s. Turns 2–4 TPOT p50 went 88.97 → 24.15 ms. Total tok/s went 9532.27 → 27712.51 (2.91x).
+
+### What this run shows
+
+On the control load that still fit in the GPU pool, Config E GPU-only and Config E plus CPU offload finished later turns at essentially the same speed. On the two larger regimes, the GPU-only server’s later turns slowed down, and the offload server reloaded KV from host RAM at about 28 GB/s. Host cached-token counts were 0 on R1 and 1,720,320 and 1,935,360 on R2 and R3.
+
+### Caveats
+
+This log records one pass of each configuration and regime. It is a vLLM 0.34.0 run only; TensorRT-LLM CPU offloading is not in the log. The log does not describe how the multi-turn prompts were built, and it does not say whether the client used wave scheduling.
+
 ## Expected versus practically achieved
 
 Only rows where the rehearsal checklist stated an expectation and this run measured the matching quantity.
@@ -271,3 +427,5 @@ The rehearsal numbers themselves are 7B results on smaller GPUs. They are not co
 **Cost.** The structured summary records starting balance $51.76, final balance $34.18, spend $17.58, cap $40. The pod logs do not contain those dollar figures.
 
 This run did not measure Mixtral, NCCL, or dollars per million tokens. Those stay unfilled until their own result files exist.
+
+**Exp 6, later vLLM-only multi-turn run.** On 2 January 2027, Config E GPU-only and Config E plus 160 GiB native CPU KV offloading finished 6/6 regimes and 3,232/3,232 requests. Turn 1 median TTFT stayed close. On R1, later-turn output stayed 640.72 → 641.14 tok/s. On R2 and R3, later-turn output rose 249.94 → 609.13 and 288.86 → 839.77 tok/s, and B recorded host cached tokens 1720320 and 1935360. Those A/B labels are this run’s Config E pair, not the earlier Config A baseline.

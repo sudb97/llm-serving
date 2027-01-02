@@ -156,6 +156,7 @@
       <a href="#savings">Where every saving comes from</a>
       <a href="#prefix">Sharing blocks with prefix caching</a>
       <a href="#configs">Recorded settings for Configs A–E</a>
+      <a href="#offload">CPU KV-cache offloading</a>
       <a href="#interview">How to explain this in 60 seconds</a>
     </div>
 
@@ -192,6 +193,7 @@
             <tr><td><code>--gpu-memory-utilization 0.95</code></td><td>GPU safety reserve → physical KV cache pool</td><td>Shrinks the reserve and gives 3.91 GiB more per GPU to KV cache. Exp 2, c=128, B → C: capacity 428,032 → 479,232 tokens, peak KV 76.6% → 68.4%, preemptions stayed at 0. TTFT (6.94 → 6.93 s), TPOT (58.2 ms) and output tok/s (1,774.8 → 1,776.2) barely changed because FP8 KV had already removed preemptions.</td></tr>
             <tr><td><code>--enable-prefix-caching</code></td><td>CPU prefix hash index and block tables → shared GPU KV cache blocks</td><td>Reuses stored KV for a repeated prompt beginning, skipping most prefill work and avoiding duplicate storage. Exp 3, c=32, A → D: TTFT 2,720.3 → 412.0 ms, TPOT 68.3 → 21.4 ms, output 289.3 → 1,147.7 tok/s, peak KV 33.5% → 3.8%, with 0 preemptions in both. Helps little when prompts share no beginning.</td></tr>
             <tr><td>All three serving settings: Config E</td><td>GPU KV cache pool and prefix sharing, on top of the same FP8 weights</td><td>Exp 4, c=128, shared-prefix prompts, A → E: TTFT 16.25 → 1.18 s, TPOT 57.8 → 30.1 ms, output 1,290.0 → 3,942.2 tok/s, peak KV 100% → 17.5%, preemptions 36 → 0.</td></tr>
+            <tr><td>CPU KV-cache offloading on Config E</td><td>Host RAM buffer beside the GPU KV pool. This is a later run, not Config A from Exp 1–5.</td><td>Exp 6, later-turn output tok/s, GPU-only → offload: R1 640.72 → 641.14 (1.00x), R2 249.94 → 609.13 (2.44x), R3 288.86 → 839.77 (2.91x). Turn 1 median TTFT stayed close. See the comparison below.</td></tr>
           </tbody>
         </table>
       </div>
@@ -314,6 +316,28 @@
       </details>
     </section>
 
+    <section id="offload">
+      <h2>CPU KV-cache offloading after Config E</h2>
+      <p>This later 2 January 2027 run kept the tuned Config E GPU settings and then added a CPU RAM buffer for KV cache. In that run the log called the two servers A and B. <b>A here is Config E GPU-only</b>, not the earlier Config A baseline. <b>B is Config E plus native CPU KV-cache offloading.</b></p>
+      <p>The GPU KV pool is fast working memory. When it still holds a conversation, the next turn can reuse those blocks. When the pool has dropped them, a GPU-only server rebuilds the prefix with another prefill. Offloading copies KV blocks to host RAM and can copy them back, which is slower than a GPU hit and cheaper than prefilling the prefix again.</p>
+      <div class="callout">
+        Config E in both servers: FP8 KV, GPU memory utilization 0.95, prefix caching on, chunked prefill on, 36.56 GiB KV per GPU, 479,232 tokens. Server B added <code>--kv-offloading-backend native --kv-offloading-size 160</code>. The GPU pool size did not change.
+      </div>
+      <div class="controls" id="offload-controls"></div>
+      <p class="now" id="offload-now"></p>
+      <div class="svg-wrap" id="offload-svg"></div>
+      <div class="table-wrap" style="margin-top:14px"><table id="offload-table"></table></div>
+      <h3>What the three regimes measured</h3>
+      <div class="table-wrap"><table id="offload-summary"></table></div>
+      <ul>
+        <li>Turn 1 median TTFT stayed close: R1 1,940.67 → 1,957.88 ms, R2 1,803.52 → 1,781.14 ms, R3 2,024.52 → 2,028.66 ms.</li>
+        <li>R1 still found 688,128 cached tokens on the device and 0 on the host. Later-turn output stayed 640.72 → 641.14 tok/s.</li>
+        <li>R2 and R3 recorded 0 device cached tokens on B, and 1,720,320 and 1,935,360 host cached tokens. Later-turn TTFT p50 fell 2,037.14 → 762.53 ms and 2,124.95 → 1,508.44 ms.</li>
+        <li>The log records 6/6 regimes, every turn <code>ok N/N</code> (3,232 requests), and no restart. It does not print a dollar cost.</li>
+      </ul>
+      <p class="muted">One pass per configuration. vLLM only. The log does not record per-turn token lengths or wave scheduling. TensorRT-LLM CPU offloading was not in this log.</p>
+    </section>
+
     <section id="interview">
       <h2>How to explain this in 60 seconds</h2>
       <div class="steps">
@@ -372,8 +396,50 @@
     "E4-128": { ttft: 1180.5, tput: 3942.2 },
   };
   const DISK_BYTES = 75213652864;
+  const OFFLOAD = {
+    R1: {
+      id: "R1", name: "R1 control", users: 64, conc: 16, seed: 10000,
+      t1: [1940.67, 1957.88],
+      ttft50: [818.46, 835.50], ttft50x: "0.98x",
+      ttft95: [947.70, 920.60], ttft95x: "1.03x",
+      ttft99: [951.64, 923.32], ttft99x: "1.03x",
+      out: [640.72, 641.14], outx: "1.00x",
+      tpot: [18.75, 18.57],
+      total: [21143.68, 21157.50], totalx: "1.00x",
+      cached: [688128, 0],
+      c2g: "0.00 GiB @ - GB/s", g2c: "45.00 GiB @ 28.57 GB/s",
+      note: "Control load. B kept the cached tokens on the GPU and did not reload from host RAM.",
+    },
+    R2: {
+      id: "R2", name: "R2 overflow", users: 160, conc: 16, seed: 20000,
+      t1: [1803.52, 1781.14],
+      ttft50: [2037.14, 762.53], ttft50x: "2.67x",
+      ttft95: [3100.71, 1052.99], ttft95x: "2.94x",
+      ttft99: [5283.74, 1078.08], ttft99x: "4.90x",
+      out: [249.94, 609.13], outx: "2.44x",
+      tpot: [49.83, 20.73],
+      total: [8248.13, 20101.29], totalx: "2.44x",
+      cached: [0, 1720320],
+      c2g: "262.50 GiB @ 28.71 GB/s", g2c: "112.50 GiB @ 28.28 GB/s",
+      note: "Overflow load. B found the later-turn cache on the host and copied 262.50 GiB back to the GPUs.",
+    },
+    R3: {
+      id: "R3", name: "R3 high-load", users: 180, conc: 32, seed: 30000,
+      t1: [2024.52, 2028.66],
+      ttft50: [2124.95, 1508.44], ttft50x: "1.41x",
+      ttft95: [8409.33, 1908.42], ttft95x: "4.41x",
+      ttft99: [10927.34, 1949.23], ttft99x: "5.61x",
+      out: [288.86, 839.77], outx: "2.91x",
+      tpot: [88.97, 24.15],
+      total: [9532.27, 27712.51], totalx: "2.91x",
+      cached: [0, 1935360],
+      c2g: "295.31 GiB @ 28.46 GB/s", g2c: "126.56 GiB @ 28.08 GB/s",
+      note: "High load. Median later-turn TTFT improved 1.41x; the p99 tail improved 5.61x.",
+    },
+  };
 
   const state = { precision: "bf16", util: "0.90", prefix: "off", conc: "128", workload: "unique" };
+  const offloadState = { regime: "R2" };
 
   const n = (x, d) => Number(x).toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
   const gib = (tokens, bytes) => tokens * 2 * 80 * 8 * 128 * bytes / 2 / 1024 ** 3;
@@ -1038,6 +1104,64 @@
     return el ? el.getBoundingClientRect().width || 1200 : 1200;
   }
 
+  function renderOffload(width) {
+    const t = theme();
+    const r = OFFLOAD[offloadState.regime];
+    const mobile = width < 700;
+    const W = mobile ? 360 : 1200;
+    const H = mobile ? 760 : 430;
+    const left = 16;
+    const colW = mobile ? 328 : 560;
+    const rightX = mobile ? 16 : 624;
+    let body = "";
+    body += txt(left, 28, "A · Config E GPU-only", 18, t.text, 700);
+    body += txt(rightX, mobile ? 250 : 28, "B · Config E + CPU KV offload", 18, t.text, 700);
+    function pool(x, y, title, hostOn) {
+      let s = `<rect x="${x}" y="${y}" width="${colW}" height="168" rx="10" fill="${t.bg}" stroke="${t.border}" />`;
+      s += txt(x + 14, y + 26, title, 14, t.text, 700);
+      s += txt(x + 14, y + 50, "GPU KV pool · 36.56 GiB/GPU · 479,232 tokens", 13, t.muted);
+      s += `<rect x="${x + 14}" y="${y + 64}" width="${colW - 28}" height="28" rx="4" fill="${t.kv}" />`;
+      s += txt(x + 14, y + 116, hostOn ? "Host KV buffer · --kv-offloading-size 160" : "No CPU KV buffer on this server", 13, t.muted);
+      if (hostOn) s += `<rect x="${x + 14}" y="${y + 128}" width="${colW - 28}" height="24" rx="4" fill="${t.runtime}" />`;
+      else s += `<rect x="${x + 14}" y="${y + 128}" width="${colW - 28}" height="24" rx="4" fill="${t.subtle}" stroke="${t.border}" />`;
+      return s;
+    }
+    body += pool(left, 44, "Live cache stays on the two GPUs", false);
+    body += pool(rightX, mobile ? 266 : 44, "GPU pool plus a 160 GiB host buffer", true);
+    const chartY = mobile ? 460 : 236;
+    body += txt(left, chartY, r.name + " · " + r.users + " users · concurrency " + r.conc, 15, t.text, 700);
+    function bars(x, y, label, pair, unit, lowerBetter) {
+      const max = Math.max(pair[0], pair[1], 1);
+      const bw = mobile ? 300 : 520;
+      let s = txt(x, y, label, 13, t.muted);
+      s += txt(x, y + 22, "A  " + n(pair[0], 2) + " " + unit, 13, t.text);
+      s += `<rect x="${x}" y="${y + 30}" width="${bw * pair[0] / max}" height="16" fill="${t.accent}" />`;
+      s += txt(x, y + 64, "B  " + n(pair[1], 2) + " " + unit, 13, t.text);
+      s += `<rect x="${x}" y="${y + 72}" width="${bw * pair[1] / max}" height="16" fill="${t.runtime}" />`;
+      s += txt(x, y + 106, lowerBetter ? "Lower is better" : "Higher is better", 12, t.muted);
+      return s;
+    }
+    if (mobile) {
+      body += bars(left, chartY + 24, "Turns 2–4 TTFT p50", r.ttft50, "ms", true);
+      body += bars(left, chartY + 150, "Turns 2–4 output tok/s", r.out, "tok/s", false);
+    } else {
+      body += bars(left, chartY + 24, "Turns 2–4 TTFT p50 (ms)", r.ttft50, "ms", true);
+      body += bars(rightX, chartY + 24, "Turns 2–4 output tok/s", r.out, "tok/s", false);
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Config E GPU-only versus Config E plus CPU KV-cache offloading for ${esc(r.name)}">${body}</svg>`;
+  }
+
+  function fillOffloadControls() {
+    const root = document.getElementById("offload-controls");
+    if (!root) return;
+    root.innerHTML = "";
+    root.appendChild(controlGroup("Exp 6 regime", [
+      { key: "regime", value: "R1", label: "R1 · 64 users, c=16" },
+      { key: "regime", value: "R2", label: "R2 · 160 users, c=16" },
+      { key: "regime", value: "R3", label: "R3 · 180 users, c=32" },
+    ], offloadState.regime, (x) => { offloadState.regime = x; render(); }));
+  }
+
   function render() {
     const v = current();
     const A = configView("A");
@@ -1215,6 +1339,37 @@
         return r[1] > 0 ? { text: n(r[0], 1) + "% · " + r[1] + " preemptions", tone: "warning" } : n(r[0], 1) + "%";
       }))),
       ["start", "end", "end", "end", "end"]);
+
+    fillOffloadControls();
+    const off = OFFLOAD[offloadState.regime];
+    document.getElementById("offload-now").textContent =
+      "Now showing " + off.name + ": " + off.users + " users, concurrency " + off.conc + ", seed base " + off.seed + ". " + off.note;
+    document.getElementById("offload-svg").innerHTML = renderOffload(widthOf("offload-svg"));
+    table(document.getElementById("offload-table"),
+      ["Measure", "A · Config E GPU-only", "B · Config E + CPU offload", "Speedup"],
+      [
+        ["Turn 1 TTFT p50 (ms)", n(off.t1[0], 2), n(off.t1[1], 2), "close"],
+        ["Turns 2–4 TTFT p50 (ms)", n(off.ttft50[0], 2), n(off.ttft50[1], 2), off.ttft50x],
+        ["Turns 2–4 TTFT p95 (ms)", n(off.ttft95[0], 2), n(off.ttft95[1], 2), off.ttft95x],
+        ["Turns 2–4 TTFT p99 (ms)", n(off.ttft99[0], 2), n(off.ttft99[1], 2), off.ttft99x],
+        ["Turns 2–4 TPOT p50 (ms)", n(off.tpot[0], 2), n(off.tpot[1], 2), "—"],
+        ["Output tok/s", n(off.out[0], 2), n(off.out[1], 2), off.outx],
+        ["Total tok/s", n(off.total[0], 2), n(off.total[1], 2), off.totalx],
+        ["B cached tokens (device / host)", "—", n(off.cached[0]) + " / " + n(off.cached[1]), "—"],
+        ["B CPU→GPU", "—", off.c2g, "—"],
+        ["B GPU→CPU", "—", off.g2c, "—"],
+      ],
+      ["start", "end", "end", "end"]);
+    table(document.getElementById("offload-summary"),
+      ["Regime", "Turns 2–4 TTFT p50 A → B", "Output tok/s A → B", "B cached tokens device / host"],
+      ["R1", "R2", "R3"].map((id) => {
+        const x = OFFLOAD[id];
+        return {
+          _emph: offloadState.regime === id,
+          cells: [x.name + " · " + x.users + " users, c=" + x.conc, n(x.ttft50[0], 2) + " → " + n(x.ttft50[1], 2) + " ms · " + x.ttft50x, n(x.out[0], 2) + " → " + n(x.out[1], 2) + " · " + x.outx, n(x.cached[0]) + " / " + n(x.cached[1])],
+        };
+      }),
+      ["start", "end", "end", "end"]);
   }
 
   function applyTheme(themeName) {
