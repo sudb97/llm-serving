@@ -1,0 +1,21 @@
+services:
+  vllm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: llm-serving-vllm-config-e-cpu-offload:v0.34.0
+    ipc: host
+    ports:
+      - "8000:8000"
+    environment:
+      HF_TOKEN: ${HF_TOKEN}
+      HF_XET_HIGH_PERFORMANCE: "1"
+    volumes:
+      - huggingface-cache:/root/.cache/huggingface
+    gpus:
+      - driver: nvidia
+        count: 2
+        capabilities: [gpu]
+
+volumes:
+  huggingface-cache:
