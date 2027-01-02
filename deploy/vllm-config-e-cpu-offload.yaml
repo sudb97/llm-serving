@@ -1,0 +1,17 @@
+# Config E plus native vLLM CPU KV-cache offloading.
+# YAML keys are the long-form vLLM 0.34.0 CLI names used by --config.
+model: RedHatAI/Qwen2.5-72B-Instruct-FP8-dynamic
+revision: 4d9910ef10cf92b072dad8ce7c2a2929fac4fe0f
+tensor-parallel-size: 2
+max-model-len: 8192
+max-num-seqs: 256
+kv-cache-dtype: fp8
+gpu-memory-utilization: 0.95
+enable-prefix-caching: true
+enable-chunked-prefill: true
+kv-offloading-backend: native
+# kv-offloading-size is GiB total across TP=2, sized for the 401.4 GiB
+# container RAM pod and leaving about 64 GiB headroom. Adjust this to the
+# target host's container cgroup RAM, not the host's free -g total.
+kv-offloading-size: 160
+port: 8000
